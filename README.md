@@ -1,12 +1,8 @@
 ﻿# SelfHomeMain
 
-家园管理插件，适配 Paper 1.21.11。
+家园管理插件，基于 Paper 1.21.11 构建。
 
-## 编译
-
-`ash
-mvn clean package
-`
+添加了模板世界出生坐标设置功能
 
 ## 依赖
 
