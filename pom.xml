@@ -16,57 +16,45 @@
     </properties>
 
     <dependencies>
-        <!-- Paper 26.2 API（使用本机 .m2 仓库中的 jar，离线可编译） -->
+        <!-- Paper 26.2 API(构建时从 repo.papermc.io 自动下载，缺失无需手动准备) -->
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
             <version>${paper.api.version}</version>
-            <scope>system</scope>
-            <systemPath>${user.home}/.m2/repository/io/papermc/paper/paper-api/${paper.api.version}/paper-api-${paper.api.version}.jar</systemPath>
         </dependency>
 
-        <!-- adventure 组件库（Paper 26.2 随服提供，编译期需要） -->
+        <!-- adventure 组件库(Paper 26.2 随服提供，编译期需要；Maven Central 自动下载) -->
         <dependency>
             <groupId>net.kyori</groupId>
             <artifactId>adventure-api</artifactId>
             <version>${adventure.version}</version>
-            <scope>system</scope>
-            <systemPath>${user.home}/.m2/repository/net/kyori/adventure-api/${adventure.version}/adventure-api-${adventure.version}.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>net.kyori</groupId>
             <artifactId>adventure-key</artifactId>
             <version>${adventure.version}</version>
-            <scope>system</scope>
-            <systemPath>${user.home}/.m2/repository/net/kyori/adventure-key/${adventure.version}/adventure-key-${adventure.version}.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>net.kyori</groupId>
             <artifactId>adventure-text-serializer-legacy</artifactId>
             <version>${adventure.version}</version>
-            <scope>system</scope>
-            <systemPath>${user.home}/.m2/repository/net/kyori/adventure-text-serializer-legacy/${adventure.version}/adventure-text-serializer-legacy-${adventure.version}.jar</systemPath>
         </dependency>
 
-        <!-- guava（随服提供） -->
+        <!-- guava(随服提供，Maven Central 自动下载) -->
         <dependency>
             <groupId>com.google.guava</groupId>
             <artifactId>guava</artifactId>
             <version>33.6.0-jre</version>
-            <scope>system</scope>
-            <systemPath>${user.home}/.m2/repository/com/google/guava/guava/33.6.0-jre/guava-33.6.0-jre.jar</systemPath>
         </dependency>
 
-        <!-- bungeecord-chat（随服提供） -->
+        <!-- bungeecord-chat(随服提供；Central 提供 1.21 系列稳定版，自动下载) -->
         <dependency>
             <groupId>net.md-5</groupId>
             <artifactId>bungeecord-chat</artifactId>
-            <version>1.21-R0.2-deprecated+build.21</version>
-            <scope>system</scope>
-            <systemPath>${user.home}/.m2/repository/net/md-5/bungeecord-chat/1.21-R0.2-deprecated+build.21/bungeecord-chat-1.21-R0.2-deprecated+build.21.jar</systemPath>
+            <version>1.21-R0.2</version>
         </dependency>
 
-        <!-- 第三方插件钩子依赖（均为本地 jar） -->
+        <!-- 第三方插件钩子依赖(均为本地 jar) -->
         <dependency>
             <groupId>me.clip</groupId>
             <artifactId>placeholderapi</artifactId>
@@ -110,6 +98,14 @@
             <systemPath>${project.basedir}/lib/ProtocolLib.jar</systemPath>
         </dependency>
     </dependencies>
+
+    <!-- paper-api 26.2 由 PaperMC 官方仓库发布(Maven Central 无此版本) -->
+    <repositories>
+        <repository>
+            <id>papermc</id>
+            <url>https://repo.papermc.io/repository/maven-public/</url>
+        </repository>
+    </repositories>
 
     <build>
         <sourceDirectory>src/main/java</sourceDirectory>

@@ -1,0 +1,148 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.selfhome</groupId>
+    <artifactId>SelfHomeMain</artifactId>
+    <version>2.1.0.0</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <paper.api.version>26.2.build.121-stable</paper.api.version>
+        <adventure.version>5.2.0</adventure.version>
+    </properties>
+
+    <dependencies>
+        <!-- Paper 26.2 API（使用本机 .m2 仓库中的 jar，离线可编译） -->
+        <dependency>
+            <groupId>io.papermc.paper</groupId>
+            <artifactId>paper-api</artifactId>
+            <version>${paper.api.version}</version>
+            <scope>system</scope>
+            <systemPath>${user.home}/.m2/repository/io/papermc/paper/paper-api/${paper.api.version}/paper-api-${paper.api.version}.jar</systemPath>
+        </dependency>
+
+        <!-- adventure 组件库（Paper 26.2 随服提供，编译期需要） -->
+        <dependency>
+            <groupId>net.kyori</groupId>
+            <artifactId>adventure-api</artifactId>
+            <version>${adventure.version}</version>
+            <scope>system</scope>
+            <systemPath>${user.home}/.m2/repository/net/kyori/adventure-api/${adventure.version}/adventure-api-${adventure.version}.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>net.kyori</groupId>
+            <artifactId>adventure-key</artifactId>
+            <version>${adventure.version}</version>
+            <scope>system</scope>
+            <systemPath>${user.home}/.m2/repository/net/kyori/adventure-key/${adventure.version}/adventure-key-${adventure.version}.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>net.kyori</groupId>
+            <artifactId>adventure-text-serializer-legacy</artifactId>
+            <version>${adventure.version}</version>
+            <scope>system</scope>
+            <systemPath>${user.home}/.m2/repository/net/kyori/adventure-text-serializer-legacy/${adventure.version}/adventure-text-serializer-legacy-${adventure.version}.jar</systemPath>
+        </dependency>
+
+        <!-- guava（随服提供） -->
+        <dependency>
+            <groupId>com.google.guava</groupId>
+            <artifactId>guava</artifactId>
+            <version>33.6.0-jre</version>
+            <scope>system</scope>
+            <systemPath>${user.home}/.m2/repository/com/google/guava/guava/33.6.0-jre/guava-33.6.0-jre.jar</systemPath>
+        </dependency>
+
+        <!-- bungeecord-chat（随服提供） -->
+        <dependency>
+            <groupId>net.md-5</groupId>
+            <artifactId>bungeecord-chat</artifactId>
+            <version>1.21-R0.2-deprecated+build.21</version>
+            <scope>system</scope>
+            <systemPath>${user.home}/.m2/repository/net/md-5/bungeecord-chat/1.21-R0.2-deprecated+build.21/bungeecord-chat-1.21-R0.2-deprecated+build.21.jar</systemPath>
+        </dependency>
+
+        <!-- 第三方插件钩子依赖（均为本地 jar） -->
+        <dependency>
+            <groupId>me.clip</groupId>
+            <artifactId>placeholderapi</artifactId>
+            <version>2.12.3</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/PlaceholderAPI-2.12.3.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>com.onarandombox</groupId>
+            <artifactId>multiverse-core</artifactId>
+            <version>5.7.2</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/multiverse-core-5.7.2.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>net.milkbowl.vault</groupId>
+            <artifactId>Vault</artifactId>
+            <version>1.7.3</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/Vault.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>org.black_ixx</groupId>
+            <artifactId>PlayerPoints</artifactId>
+            <version>3.3.5</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/PlayerPoints-3.3.5.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>de.tr7zw</groupId>
+            <artifactId>item-nbt-api-plugin</artifactId>
+            <version>2.15.7</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/item-nbt-api-plugin-2.15.7.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>com.comphenix.protocol</groupId>
+            <artifactId>ProtocolLib</artifactId>
+            <version>5.2.0</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/ProtocolLib.jar</systemPath>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <sourceDirectory>src/main/java</sourceDirectory>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+        </resources>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <source>21</source>
+                    <target>21</target>
+                    <excludes>
+                        <exclude>com/zaxxer/**</exclude>
+                        <exclude>org/slf4j/**</exclude>
+                        <exclude>WorldBorder/**</exclude>
+                        <exclude>com/Util/R1_7_10.java</exclude>
+                        <exclude>com/Util/R1_12_2.java</exclude>
+                        <exclude>com/Util/Schematics.java</exclude>
+                        <exclude>com/Util/FirstBorderShaped.java</exclude>
+                        <exclude>com/Util/HikariCPUtils.java</exclude>
+                        <exclude>com/Util/CustomChunkGenerator.java</exclude>
+                        <exclude>com/Util/Channel.java</exclude>
+                        <exclude>com/Util/CheckUpdate.java</exclude>
+                        <exclude>com/SelfHome/Metrics.java</exclude>
+                        <exclude>com/Util/TimeAsync.java</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
