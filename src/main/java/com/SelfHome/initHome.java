@@ -16,6 +16,9 @@ public class initHome {
             MySQL.addIconColumn();
             MySQL.addVisitColumn();
             MySQL.addLimitBlockColumn();
+            MySQL.addMobSpawnColumn();
+            MySQL.addStormColumn();
+            MySQL.addThunderingColumn();
         } else {
             File folder = new File(Variable.Tempf);
             File[] arrayOfFile;

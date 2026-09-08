@@ -1,0 +1,118 @@
+# =====================================================================
+# 默认模板: 家园管理1 (原版布局, 由 sh open manage 打开)
+# 说明: 与 Main.yml 相同 —— 直接改本文件, /sh reload 生效;
+#       材质栏支持 IA/CE; '0'/空格=空位; P=背景板。
+# =====================================================================
+# Title: '&b>>> &dManager Extra Function 1'
+Title: '&b>>> &d管理'
+Size: 45
+Layout:
+  - 'PPPPPPPPP'
+  - 'P0A0B0C0P'
+  - 'P0D0E0F0P'
+  - 'P0G0H0I0P'
+  - 'PPPPXPPPY'
+Buttons:
+  P:
+    Material: 'BLACK_STAINED_GLASS_PANE'
+    CustomName: ''
+  A:
+    Material: 'DIAMOND_HELMET'
+    CustomName: '&8[&a邀请玩家&8]'
+    Enchants:
+      - 'POWER,1'
+    Lores:
+      - '&d家园管理员: %SelfHome_ManagerList%'
+    LeftInTo: 'sh open invite'
+    KeepOpen: true
+  B:
+    Material: 'IRON_HELMET'
+    CustomName: '&8[&a信任玩家&8]'
+    Enchants:
+      - 'POWER,1'
+    Lores:
+      - '&d家园信任列表: %SelfHome_TrustList%'
+    LeftInTo: 'sh open trust'
+    KeepOpen: true
+  C:
+    Material: 'LEATHER_HELMET'
+    CustomName: '&8[&a拉黑玩家&8]'
+    Enchants:
+      - 'POWER,1'
+    Lores:
+      - '&d家园拉黑名单: %SelfHome_BlockList%'
+    LeftInTo: 'sh open Deny'
+    KeepOpen: true
+  D:
+    Material: 'BEACON'
+    CustomName: '&8[&a设置传送点&8]'
+    Enchants:
+      - 'POWER,1'
+    Lores:
+      - '&d传送点: %SelfHome_World_TeleportLocation%'
+    LeftInTo: 'sh tpset'
+    KeepOpen: true
+  E:
+    Material: 'NETHER_STAR'
+    CustomName: '&8[&a切换访问&8]'
+    Enchants:
+      - 'POWER,1'
+    Lores:
+      - '&d传送点: %SelfHome_Public%'
+    LeftInTo: 'sh public'
+    KeepOpen: true
+  F:
+    Material: 'DIAMOND_SWORD'
+    CustomName: '&8[&a切换切磋权限&8]'
+    Enchants:
+      - 'POWER,1'
+    Lores:
+      - '&d切换状态: &a%SelfHome_pvp%'
+    LeftInTo: 'sh pvp'
+    KeepOpen: true
+  G:
+    Material: 'GLOWSTONE_DUST'
+    CustomName: '&8[&a切换丢弃权限&8]'
+    Enchants:
+      - 'POWER,1'
+    Lores:
+      - '&d切换状态: &a%SelfHome_Drop%'
+    LeftInTo: 'sh Drop'
+    KeepOpen: true
+  H:
+    Material: 'EXPERIENCE_BOTTLE'
+    CustomName: '&8[&a切换拾取权限&8]'
+    Enchants:
+      - 'POWER,1'
+    Lores:
+      - '&d切换状态: &a%SelfHome_Pickup%'
+    LeftInTo: 'sh Pickup'
+    KeepOpen: true
+  I:
+    Material: 'SUGAR'
+    CustomName: '&8[&a升级家园&8]'
+    Enchants:
+      - 'POWER,1'
+    Lores:
+      - '&d当前等级: &a%SelfHome_Level%/%SelfHome_MaxLevel%'
+      - '&d升级所需金币: %SelfHome_UpdateMoney%'
+      - '&d升级所需点券: %SelfHome_UpdatePoints%'
+      - '&d升级所需物品: %SelfHome_UpdateItems%'
+      - '&d升级所需中文: %SelfHome_UpdateItemsChineseName%'
+      - '&d升级所需数量: %SelfHome_UpdateItemsAmount%'
+    LeftInTo: 'sh update'
+    KeepOpen: true
+  X:
+    Material: 'FEATHER'
+    CustomName: '&8[&a返回&8]'
+    Enchants:
+      - 'POWER,1'
+    LeftInTo: 'sh open main'
+    KeepOpen: true
+  Y:
+    Material: 'STRING'
+    CustomName: '&8[&a下一页&8]'
+    Enchants:
+      - 'POWER,1'
+    LeftInTo: 'sh open manage2'
+    KeepOpen: true

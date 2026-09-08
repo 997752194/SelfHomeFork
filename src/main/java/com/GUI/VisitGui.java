@@ -127,7 +127,7 @@ public class VisitGui implements InventoryHolder {
                     VisitGui.this.MainGui.clear();
                     if (Variable.GUI_YML.getBoolean("EnableVisitGuiNormalPane")) {
                         try {
-                            new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PaneMaterial")));
+                            new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PaneMaterial")));
                         } catch (Exception e) {
                             String temp5 = Variable.Lang_YML.getString("GlassPaneNotFound");
                             if (temp5.contains("<Material>")) {
@@ -138,7 +138,7 @@ public class VisitGui implements InventoryHolder {
                             return;
                         }
 
-                        ItemStack blb1 = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PaneMaterial")));
+                        ItemStack blb1 = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PaneMaterial")));
                         blb1.setDurability((short)15);
                         ItemMeta i1 = blb1.getItemMeta();
                         i1.setDisplayName("");
@@ -164,12 +164,12 @@ public class VisitGui implements InventoryHolder {
                         }
                     }
 
-                    ItemStack next = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("NextMaterial")));
+                    ItemStack next = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("NextMaterial")));
                     ItemMeta next_meta = next.getItemMeta();
                     next_meta.setDisplayName(Variable.GUI_YML.getString("Next"));
                     next.setItemMeta(next_meta);
                     VisitGui.this.MainGui.setItem(53, next);
-                    ItemStack prev = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PrevMaterial")));
+                    ItemStack prev = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PrevMaterial")));
                     ItemMeta prev_meta = next.getItemMeta();
                     prev_meta.setDisplayName(Variable.GUI_YML.getString("Prev"));
                     prev.setItemMeta(prev_meta);
@@ -180,7 +180,7 @@ public class VisitGui implements InventoryHolder {
                         if (Variable.GUI_YML.getString(String.valueOf(temp) + ".InMenu") != null
                             && Variable.GUI_YML.getString(String.valueOf(temp) + ".InMenu").equalsIgnoreCase("Visit")) {
                             try {
-                                new ItemStack(Material.valueOf(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
+                                new ItemStack(NativeItems.material(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
                             } catch (Exception e) {
                                 String temp5 = Variable.Lang_YML.getString("MaterialNotFound");
                                 if (temp5.contains("<Material>")) {
@@ -195,7 +195,7 @@ public class VisitGui implements InventoryHolder {
                                 return;
                             }
 
-                            ItemStack item = new ItemStack(Material.valueOf(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
+                            ItemStack item = new ItemStack(NativeItems.material(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
                             if (Variable.GUI_YML.getInt(String.valueOf(temp) + ".SubID") != 0) {
                                 item.setDurability((short)Variable.GUI_YML.getInt(String.valueOf(temp) + ".SubID"));
                             }
@@ -235,7 +235,7 @@ public class VisitGui implements InventoryHolder {
                         if (Util.CheckIsHome(VisitGui.this.players.get(c).getName().replace(Variable.world_prefix, ""))) {
                             if (!Variable.GUI_YML.getString("HeadMaterial").toUpperCase().contains("HEAD")
                                 && !Variable.GUI_YML.getString("HeadMaterial").toUpperCase().contains("SKULL")) {
-                                ItemStack item = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")));
+                                ItemStack item = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")));
                                 ItemMeta i_meta = item.getItemMeta();
                                 i_meta.setDisplayName(
                                     String.valueOf(Variable.Lang_YML.getString("VisitGuiHomePrefix"))
@@ -268,15 +268,14 @@ public class VisitGui implements InventoryHolder {
                                 item.setItemMeta(i_meta);
                                 if (!home.getIcon().equalsIgnoreCase("")) {
                                     String[] item_info = home.getIcon().split(":");
-                                    item.setType(Material.valueOf(item_info[0]));
-                                    item.setDurability(Short.valueOf(item_info[1]));
+                                    NativeItems.applyOverride(item, home.getIcon());
                                 }
 
                                 item.setAmount(1);
                                 VisitGui.this.MainGui.addItem(new ItemStack[]{item});
                             } else {
                                 try {
-                                    new ItemStack(Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal());
+                                    new ItemStack(NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal());
                                 } catch (Exception e) {
                                     String temp5 = Variable.Lang_YML.getString("PlayerHeadMaterialNotFound");
                                     if (temp5.contains("<Material>")) {
@@ -288,7 +287,7 @@ public class VisitGui implements InventoryHolder {
                                 }
 
                                 ItemStack skull = new ItemStack(
-                                    Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal()
+                                    NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal()
                                 );
                                 SkullMeta player_SKULL = (SkullMeta)skull.getItemMeta();
                                 Player temp_p = Bukkit.getPlayer(VisitGui.this.players.get(c).getName().replace(Variable.world_prefix, ""));
@@ -330,8 +329,7 @@ public class VisitGui implements InventoryHolder {
                                 skull.setItemMeta(player_SKULL);
                                 if (!home.getIcon().equalsIgnoreCase("")) {
                                     String[] item_info = home.getIcon().split(":");
-                                    skull.setType(Material.valueOf(item_info[0]));
-                                    skull.setDurability(Short.valueOf(item_info[1]));
+                                    NativeItems.applyOverride(skull, home.getIcon());
                                 }
 
                                 skull.setAmount(1);
@@ -352,7 +350,7 @@ public class VisitGui implements InventoryHolder {
                         VisitGui.this.MainGui.clear();
                         if (Variable.GUI_YML.getBoolean("EnableVisitGuiNormalPane")) {
                             try {
-                                new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PaneMaterial")));
+                                new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PaneMaterial")));
                             } catch (Exception e) {
                                 String temp5 = Variable.Lang_YML.getString("GlassPaneNotFound");
                                 if (temp5.contains("<Material>")) {
@@ -363,7 +361,7 @@ public class VisitGui implements InventoryHolder {
                                 return;
                             }
 
-                            ItemStack blb1 = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PaneMaterial")));
+                            ItemStack blb1 = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PaneMaterial")));
                             blb1.setDurability((short)15);
                             ItemMeta i1 = blb1.getItemMeta();
                             i1.setDisplayName("");
@@ -389,12 +387,12 @@ public class VisitGui implements InventoryHolder {
                             }
                         }
 
-                        ItemStack next = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("NextMaterial")));
+                        ItemStack next = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("NextMaterial")));
                         ItemMeta next_meta = next.getItemMeta();
                         next_meta.setDisplayName(Variable.GUI_YML.getString("Next"));
                         next.setItemMeta(next_meta);
                         VisitGui.this.MainGui.setItem(53, next);
-                        ItemStack prev = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PrevMaterial")));
+                        ItemStack prev = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PrevMaterial")));
                         ItemMeta prev_meta = next.getItemMeta();
                         prev_meta.setDisplayName(Variable.GUI_YML.getString("Prev"));
                         prev.setItemMeta(prev_meta);
@@ -405,7 +403,7 @@ public class VisitGui implements InventoryHolder {
                             if (Variable.GUI_YML.getString(String.valueOf(temp) + ".InMenu") != null
                                 && Variable.GUI_YML.getString(String.valueOf(temp) + ".InMenu").equalsIgnoreCase("Visit")) {
                                 try {
-                                    new ItemStack(Material.valueOf(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
+                                    new ItemStack(NativeItems.material(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
                                 } catch (Exception e) {
                                     String temp5 = Variable.Lang_YML.getString("MaterialNotFound");
                                     if (temp5.contains("<Material>")) {
@@ -420,7 +418,7 @@ public class VisitGui implements InventoryHolder {
                                     return;
                                 }
 
-                                ItemStack item = new ItemStack(Material.valueOf(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
+                                ItemStack item = new ItemStack(NativeItems.material(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
                                 if (Variable.GUI_YML.getInt(String.valueOf(temp) + ".SubID") != 0) {
                                     item.setDurability((short)Variable.GUI_YML.getInt(String.valueOf(temp) + ".SubID"));
                                 }
@@ -460,7 +458,7 @@ public class VisitGui implements InventoryHolder {
                             if (Util.CheckIsHome(VisitGui.this.players.get(c).getName().replace(Variable.world_prefix, ""))) {
                                 if (!Variable.GUI_YML.getString("HeadMaterial").toUpperCase().contains("HEAD")
                                     && !Variable.GUI_YML.getString("HeadMaterial").toUpperCase().contains("SKULL")) {
-                                    ItemStack item = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")));
+                                    ItemStack item = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")));
                                     ItemMeta i_meta = item.getItemMeta();
                                     i_meta.setDisplayName(
                                         String.valueOf(Variable.Lang_YML.getString("VisitGuiHomePrefix"))
@@ -500,15 +498,14 @@ public class VisitGui implements InventoryHolder {
                                     item.setItemMeta(i_meta);
                                     if (!home.getIcon().equalsIgnoreCase("")) {
                                         String[] item_info = home.getIcon().split(":");
-                                        item.setType(Material.valueOf(item_info[0]));
-                                        item.setDurability(Short.valueOf(item_info[1]));
+                                        NativeItems.applyOverride(item, home.getIcon());
                                     }
 
                                     item.setAmount(1);
                                     VisitGui.this.MainGui.addItem(new ItemStack[]{item});
                                 } else {
                                     try {
-                                        new ItemStack(Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal());
+                                        new ItemStack(NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal());
                                     } catch (Exception e) {
                                         String temp5 = Variable.Lang_YML.getString("PlayerHeadMaterialNotFound");
                                         if (temp5.contains("<Material>")) {
@@ -520,7 +517,7 @@ public class VisitGui implements InventoryHolder {
                                     }
 
                                     ItemStack skull = new ItemStack(
-                                        Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal()
+                                        NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal()
                                     );
                                     SkullMeta player_SKULL = (SkullMeta)skull.getItemMeta();
                                     Player temp_p = Bukkit.getPlayer(VisitGui.this.players.get(c).getName().replace(Variable.world_prefix, ""));
@@ -562,8 +559,7 @@ public class VisitGui implements InventoryHolder {
                                     skull.setItemMeta(player_SKULL);
                                     if (!home.getIcon().equalsIgnoreCase("")) {
                                         String[] item_info = home.getIcon().split(":");
-                                        skull.setType(Material.valueOf(item_info[0]));
-                                        skull.setDurability(Short.valueOf(item_info[1]));
+                                        NativeItems.applyOverride(skull, home.getIcon());
                                     }
 
                                     skull.setAmount(1);
@@ -591,7 +587,7 @@ public class VisitGui implements InventoryHolder {
                         VisitGui.this.MainGui.clear();
                         if (Variable.GUI_YML.getBoolean("EnableVisitGuiNormalPane")) {
                             try {
-                                new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PaneMaterial")));
+                                new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PaneMaterial")));
                             } catch (Exception e) {
                                 String temp5 = Variable.Lang_YML.getString("GlassPaneNotFound");
                                 if (temp5.contains("<Material>")) {
@@ -602,7 +598,7 @@ public class VisitGui implements InventoryHolder {
                                 return;
                             }
 
-                            ItemStack blb1 = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PaneMaterial")));
+                            ItemStack blb1 = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PaneMaterial")));
                             blb1.setDurability((short)15);
                             ItemMeta i1 = blb1.getItemMeta();
                             i1.setDisplayName("");
@@ -628,12 +624,12 @@ public class VisitGui implements InventoryHolder {
                             }
                         }
 
-                        ItemStack next = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("NextMaterial")));
+                        ItemStack next = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("NextMaterial")));
                         ItemMeta next_meta = next.getItemMeta();
                         next_meta.setDisplayName(Variable.GUI_YML.getString("Next"));
                         next.setItemMeta(next_meta);
                         VisitGui.this.MainGui.setItem(53, next);
-                        ItemStack prev = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PrevMaterial")));
+                        ItemStack prev = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PrevMaterial")));
                         ItemMeta prev_meta = next.getItemMeta();
                         prev_meta.setDisplayName(Variable.GUI_YML.getString("Prev"));
                         prev.setItemMeta(prev_meta);
@@ -644,7 +640,7 @@ public class VisitGui implements InventoryHolder {
                             if (Variable.GUI_YML.getString(String.valueOf(temp) + ".InMenu") != null
                                 && Variable.GUI_YML.getString(String.valueOf(temp) + ".InMenu").equalsIgnoreCase("Visit")) {
                                 try {
-                                    new ItemStack(Material.valueOf(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
+                                    new ItemStack(NativeItems.material(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
                                 } catch (Exception e) {
                                     String temp5 = Variable.Lang_YML.getString("MaterialNotFound");
                                     if (temp5.contains("<Material>")) {
@@ -659,7 +655,7 @@ public class VisitGui implements InventoryHolder {
                                     return;
                                 }
 
-                                ItemStack item = new ItemStack(Material.valueOf(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
+                                ItemStack item = new ItemStack(NativeItems.material(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
                                 if (Variable.GUI_YML.getInt(String.valueOf(temp) + ".SubID") != 0) {
                                     item.setDurability((short)Variable.GUI_YML.getInt(String.valueOf(temp) + ".SubID"));
                                 }
@@ -699,7 +695,7 @@ public class VisitGui implements InventoryHolder {
                             if (Util.CheckIsHome(VisitGui.this.players.get(c).getName().replace(Variable.world_prefix, ""))) {
                                 if (!Variable.GUI_YML.getString("HeadMaterial").toUpperCase().contains("HEAD")
                                     && !Variable.GUI_YML.getString("HeadMaterial").toUpperCase().contains("SKULL")) {
-                                    ItemStack item = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")));
+                                    ItemStack item = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")));
                                     ItemMeta i_meta = item.getItemMeta();
                                     i_meta.setDisplayName(
                                         String.valueOf(Variable.Lang_YML.getString("VisitGuiHomePrefix"))
@@ -732,15 +728,14 @@ public class VisitGui implements InventoryHolder {
                                     item.setItemMeta(i_meta);
                                     if (!home.getIcon().equalsIgnoreCase("")) {
                                         String[] item_info = home.getIcon().split(":");
-                                        item.setType(Material.valueOf(item_info[0]));
-                                        item.setDurability(Short.valueOf(item_info[1]));
+                                        NativeItems.applyOverride(item, home.getIcon());
                                     }
 
                                     item.setAmount(1);
                                     VisitGui.this.MainGui.addItem(new ItemStack[]{item});
                                 } else {
                                     try {
-                                        new ItemStack(Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal());
+                                        new ItemStack(NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal());
                                     } catch (Exception e) {
                                         String temp5 = Variable.Lang_YML.getString("PlayerHeadMaterialNotFound");
                                         if (temp5.contains("<Material>")) {
@@ -752,7 +747,7 @@ public class VisitGui implements InventoryHolder {
                                     }
 
                                     ItemStack skull = new ItemStack(
-                                        Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal()
+                                        NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal()
                                     );
                                     SkullMeta player_SKULL = (SkullMeta)skull.getItemMeta();
                                     Player temp_p = Bukkit.getPlayer(VisitGui.this.players.get(c).getName().replace(Variable.world_prefix, ""));
@@ -794,8 +789,7 @@ public class VisitGui implements InventoryHolder {
                                     skull.setItemMeta(player_SKULL);
                                     if (!home.getIcon().equalsIgnoreCase("")) {
                                         String[] item_info = home.getIcon().split(":");
-                                        skull.setType(Material.valueOf(item_info[0]));
-                                        skull.setDurability(Short.valueOf(item_info[1]));
+                                        NativeItems.applyOverride(skull, home.getIcon());
                                     }
 
                                     skull.setAmount(1);

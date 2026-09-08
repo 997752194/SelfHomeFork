@@ -44,11 +44,8 @@ public class PlayerTeleportListener implements Listener {
                 event.getTo().getWorld().setGameRuleValue("keepInventory", "true");
             }
 
-            if (!Main.JavaPlugin.getConfig().getBoolean("doMobSpawning")) {
-                event.getTo().getWorld().setGameRuleValue("doMobSpawning", "false");
-            } else if (Main.JavaPlugin.getConfig().getBoolean("doMobSpawning")) {
-                event.getTo().getWorld().setGameRuleValue("doMobSpawning", "true");
-            }
+            // doMobSpawning: 家园已自定义(MobSpawn 元数据)时按其值应用, 否则沿用 config 默认
+            Util.applyHomeMobSpawn(event.getTo().getWorld(), world.getName().replace(Variable.world_prefix, ""));
 
             if (!Main.JavaPlugin.getConfig().getBoolean("mobGriefing")) {
                 event.getTo().getWorld().setGameRuleValue("mobGriefing", "false");
@@ -65,14 +62,7 @@ public class PlayerTeleportListener implements Listener {
             final String name = world.getName().replace(Variable.world_prefix, "");
             Player p = event.getPlayer();
             if (name.equalsIgnoreCase(p.getName())) {
-                int set_level = 1;
-
-                for (int i = Main.JavaPlugin.getConfig().getInt("MaxLevel"); i > 0; i--) {
-                    if (p.hasPermission("SelfHome.Level." + i) && !p.isOp()) {
-                        set_level = i;
-                        break;
-                    }
-                }
+                int set_level = Util.getHomeStartLevel(p);
 
                 if (Variable.bungee) {
                     if (Integer.valueOf(MySQL.getLevel(name)) < set_level) {

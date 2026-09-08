@@ -1,0 +1,73 @@
+# ============================================================
+# UltimateShop 菜单 - 还原 SelfHome 原版 GUI (GUI.yml 中 InMenu: Create)
+# 菜单ID/文件名: selfhome-create  打开指令: /shop menu selfhome-create
+# 对应原界面标题: CreateTitle
+# 按钮图标/名称/Lore/点击指令均取自 GUI.yml 的 Button7-Button10
+# ============================================================
+# title: '&b>>> &dCreate Your Fancy Home'
+title: '&b>>> &d家园系统-创建'
+size: 45
+
+layout:
+  - '000000000'
+  - '000000000'
+  - '00B0C0D00'
+  - '000000000'
+  - '0000R0000'
+
+buttons:
+  0:
+    display-item:
+      material: BLACK_STAINED_GLASS_PANE
+      name: ' '
+  # ---- 原 Button7: 创建"默认生存地形"家园 ----
+  B:
+    display-item:
+      material: GRASS_BLOCK
+      name: '&8[&a默认生存地形&8]'
+      lore:
+        - '&c温馨提示 -> 创建家园后地形无法更改'
+        - '&6您目前的重置家园的次数为: &c%SelfHome_WholeDelete%&b/&c%SelfHome_WholeMaxDelete%'
+    actions:
+      1:
+        type: player_command
+        command: 'sh create 1'
+      2:
+        type: close
+  # ---- 原 Button8: 创建"超平坦地形"家园 ----
+  C:
+    display-item:
+      material: GRASS_BLOCK
+      name: '&8[&a超平坦地形&8]'
+      lore:
+        - '&c温馨提示 -> 创建家园后地形无法更改'
+        - '&6您目前的重置家园的次数为: &c%SelfHome_WholeDelete%&b/&c%SelfHome_WholeMaxDelete%'
+    actions:
+      1:
+        type: player_command
+        command: 'sh create 2'
+      2:
+        type: close
+  # ---- 原 Button9: 创建"空岛"家园 ----
+  D:
+    display-item:
+      material: GRASS_BLOCK
+      name: '&8[&a空岛&8]'
+      lore:
+        - '&c温馨提示 -> 创建家园后地形无法更改'
+        - '&6您目前的重置家园的次数为: &c%SelfHome_WholeDelete%&b/&c%SelfHome_WholeMaxDelete%'
+    actions:
+      1:
+        type: player_command
+        command: 'sh create airland'
+      2:
+        type: close
+  # ---- 原 Button10: 返回主界面 ----
+  R:
+    display-item:
+      material: FEATHER
+      name: '&8[&a返回&8]'
+    actions:
+      1:
+        type: open_menu
+        menu: selfhome

@@ -1,0 +1,16 @@
+一.当前项目没有的功能（重点）
+1.家园“重置”：WarZ /realm reset 只重建地形、保留等级/成员/简介/设置、模板沿用出生点；SelfHome 无 reset，删除即 WholeDelete 整档删除并扣 MaxDelete 次数，界面明确提示“创建后地形无法更改”。
+2.家园 NPC（Citizens 联动）：WarZ 有每家园 NPC 模板、进出生成/销毁、右键执行指令、数据不写 saves.yml；SelfHome 软依赖无 Citizens、源码无 NPC。
+3.单玩家多家园（编号切换）：WarZ max-realms + /realm switch / myrealms / home <编号>；SelfHome 一玩家一存档，无编号体系。
+4.边界防蹭地开关：WarZ spawn-center-border（锁初始中心）+ spawn-inside-border-only；SelfHome sh SetSpawn 明确会“把边界中心移到当前位置（边界移动）”，无锁中心/界内出生点限制开关——即 WarZ v1.6.4 专门修复的蹭地形态仍在。
+5.首登自动建家开关：WarZ creation.auto-create-on-join；SelfHome 入服事件仅处理 NormalJoinWorld 传送，不建家。
+6.自动清理不活跃家园：WarZ 按最后登录自动删/归档；SelfHome admin clearout 仅手动（CommandListener.java:693），未见 init 定时调度。
+7.per-player 半径/家数限额权限：WarZ limit.radius.<n> / limit.realms.<n>；SelfHome 仅 MaxJoin.<n> / MaxOP.<n> 数字权限，半径等级与家数量为全局 config。
+8.升级费用公式化：WarZ cost.formula 表达式曲线；SelfHome 为固定 9 档数组。
+9.玩家侧家园生物生成开关（次要）：WarZ GUI 可开/关刷怪；SelfHome 仅 config 全局默认，Manage 菜单无该按钮。
+二.双方都有、仅形态不同的项
+1.成员体系：WarZ build/container/interact/pvp 矩阵；SelfHome 用“主人/管理员(MaxOP)/信任者(MaxJoin)/黑名单”四角色 + Public/PVP/Drop/Pickup 全家园开关。
+2.边界升级：都有（SelfHome 还支持金币+点券+物品三种费用，覆盖更强）。
+3.模板、时间/天气锁定、访客拜访、排行榜、PAPI、GUI 热改、MySQL/Redis 跨服、资源监管——SelfHome 均已有，且 Tile 限制/统计 Top/生物黑名单等监管维度比 WarZ 更多。
+三.SelfHome 独有（WarZ 未列）
+公共下界/末地传送、鲜花/人气/礼物/广告/图标社交体系、聊天前缀、死亡家园复活、FAWE 形状边界、Tile 每 Tick 统计 TopN 播报、PWP 旧档导入、跨服均衡负载与自动搬档、自动备份、世界/区块卸载优化等。

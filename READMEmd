@@ -1,0 +1,25 @@
+﻿# SelfHomeMain
+
+家园管理插件，基于 Paper 26.2 构建（API：`io.papermc.paper:paper-api:26.2.build.121-stable`）。
+
+## 依赖
+
+- Paper 26.2（Java 21+）
+- Vault
+- PlaceholderAPI（可选）
+- Multiverse-Core（可选）
+- FastAsyncWorldEdit（可选）
+- NBTAPI（可选）
+- PlayerPoints（可选）
+- ProtocolLib（可选）
+
+## 构建
+
+```bash
+mvn clean package
+```
+
+产物位于 `target/SelfHomeMain-2.1.0.0.jar`。构建依赖 `~/.m2` 本地仓库中已有的
+`io.papermc.paper:paper-api:26.2.build.121-stable`，`lib/` 下的第三方钩子 jar 与
+adventure/guava 等库均已按 `system` 路径方式引入，可离线编译。
+

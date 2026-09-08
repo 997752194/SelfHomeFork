@@ -24,11 +24,11 @@ EnableTrustGuiNormalPane: true
 EnableInviteGuiNormalPane: true
 EnableVisitGuiNormalPane: true
 #玻璃板的材质,不同版本的材质名不同.
-PaneMaterial: 'STAINED_GLASS_PANE'
+PaneMaterial: 'BLACK_STAINED_GLASS_PANE'
 #头颅是否显示皮肤:
 EnableSkullSkin: true
 #头颅的材质名,不同版本的材质名不同.
-HeadMaterial: 'SKULL_ITEM'
+HeadMaterial: 'PLAYER_HEAD'
 #玻璃板的颜色ID
 GlassSubID: 15
 
@@ -59,7 +59,7 @@ VisitSlogan: true
   SubID: 0
   Index: 5
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
     - '§e总家园数量:§a%SelfHome_WorldAmount%个'
     - '§d左键 -> §6返回到家园或您已加入的家园'
@@ -74,7 +74,7 @@ VisitSlogan: true
   SubID: 0
   Index: 21
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
     - '§d左键 -> §6创建独属于你自己的家园'
   LeftInTo: 'sh open create'
@@ -87,7 +87,7 @@ VisitSlogan: true
   SubID: 0
   Index: 23
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
     - '§d当前所在世界的状态列表:'
     - '§a主 人:§e         %SelfHome_World_OwnerName%'
@@ -113,7 +113,7 @@ VisitSlogan: true
   SubID: 0
   Index: 25
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
     - '§e加载的家园数量:§a%SelfHome_LoadWorlds%个'
   LeftInTo: 'sh open visit'
@@ -126,7 +126,7 @@ VisitSlogan: true
   SubID: 0
   Index: 45
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores: []
   LeftInTo: 'sh close'
   RightInTo: ''
@@ -138,7 +138,7 @@ VisitSlogan: true
   SubID: 0
   Index: 41
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores: []
   LeftInTo: 'sh open main'
   RightInTo: ''
@@ -146,7 +146,7 @@ VisitSlogan: true
 'Button7':
   InMenu: 'Create'
   CustomName: '§8[§a默认生存地形§8]'
-  Material: 'GRASS'
+  Material: 'GRASS_BLOCK'
   SubID: 0
   Index: 21
   Enchants: []
@@ -159,7 +159,7 @@ VisitSlogan: true
 'Button8':
   InMenu: 'Create'
   CustomName: '§8[§a超平坦地形§8]'
-  Material: 'GRASS'
+  Material: 'GRASS_BLOCK'
   SubID: 0
   Index: 23
   Enchants: []
@@ -172,7 +172,7 @@ VisitSlogan: true
 'Button9':
   InMenu: 'Create'
   CustomName: '§8[§a空岛§8]'
-  Material: 'GRASS'
+  Material: 'GRASS_BLOCK'
   SubID: 0
   Index: 25
   Enchants: []
@@ -189,7 +189,7 @@ VisitSlogan: true
   SubID: 0
   Index: 41
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores: []
   LeftInTo: 'sh open main'
   RightInTo: ''
@@ -201,7 +201,7 @@ VisitSlogan: true
   SubID: 0
   Index: 12
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
   - '§d家园管理员: %SelfHome_ManagerList%'
   LeftInTo: 'sh open invite'
@@ -214,7 +214,7 @@ VisitSlogan: true
   SubID: 0
   Index: 14
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
   - '§d家园信任列表: %SelfHome_TrustList%'
   LeftInTo: 'sh open trust'
@@ -227,7 +227,7 @@ VisitSlogan: true
   SubID: 0
   Index: 16
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
   - '§d家园拉黑名单: %SelfHome_BlockList%'
   LeftInTo: 'sh open Deny'
@@ -240,7 +240,7 @@ VisitSlogan: true
   SubID: 0
   Index: 21
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
   - '§d传送点: %SelfHome_World_TeleportLocation%'
   LeftInTo: 'sh tpset'
@@ -253,7 +253,7 @@ VisitSlogan: true
   SubID: 0
   Index: 23
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
   - '§d传送点: %SelfHome_Public%'
   LeftInTo: 'sh public'
@@ -266,7 +266,7 @@ VisitSlogan: true
   SubID: 0
   Index: 25
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
   - '§d切换状态: §a%SelfHome_pvp%'
   LeftInTo: 'sh pvp'
@@ -279,7 +279,7 @@ VisitSlogan: true
   SubID: 0
   Index: 30
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
   - '§d切换状态: §a%SelfHome_Drop%'
   LeftInTo: 'sh Drop'
@@ -288,11 +288,11 @@ VisitSlogan: true
 'Button18':
   InMenu: 'Manage'
   CustomName: '§8[§a切换拾取权限§8]'
-  Material: 'EXP_BOTTLE'
+  Material: 'EXPERIENCE_BOTTLE'
   SubID: 0
   Index: 32
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
   - '§d切换状态: §a%SelfHome_Pickup%'
   LeftInTo: 'sh Pickup'
@@ -305,7 +305,7 @@ VisitSlogan: true
   SubID: 0
   Index: 34
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
   - '§d当前等级: §a%SelfHome_Level%/%SelfHome_MaxLevel%'
   - '§d升级所需金币: %SelfHome_UpdateMoney%'
@@ -323,7 +323,7 @@ VisitSlogan: true
   SubID: 0
   Index: 45
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores: []
   LeftInTo: 'sh open manage2'
   RightInTo: ''
@@ -335,7 +335,7 @@ VisitSlogan: true
   SubID: 0
   Index: 41
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores: []
   LeftInTo: 'sh open main'
   RightInTo: ''
@@ -343,11 +343,11 @@ VisitSlogan: true
 'Button22':
   InMenu: 'Manage2'
   CustomName: '§8[§a锁定天气§8]'
-  Material: 'INK_SACK'
-  SubID: 1
+  Material: 'RED_DYE'
+  SubID: 0
   Index: 12
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
   - '§d切换状态: §a%SelfHome_LockWeather%'
   - '§c所需特殊权限:§d<SefHome.LockWeather>'
@@ -357,11 +357,11 @@ VisitSlogan: true
 'Button23':
   InMenu: 'Manage2'
   CustomName: '§8[§a锁定时间§8]'
-  Material: 'INK_SACK'
-  SubID: 2
+  Material: 'GREEN_DYE'
+  SubID: 0
   Index: 14
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
   - '§d切换状态: §a%SelfHome_locktime%'
   - '§c所需特殊权限:§d<SefHome.LockTime>'
@@ -371,11 +371,11 @@ VisitSlogan: true
 'Button24':
   InMenu: 'Manage2'
   CustomName: '§8[§a切换为白天§8]'
-  Material: 'INK_SACK'
-  SubID: 3
+  Material: 'BROWN_DYE'
+  SubID: 0
   Index: 16
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
     - '§c所需特殊权限:§d<SefHome.Day>'
   LeftInTo: 'sh Day'
@@ -384,11 +384,11 @@ VisitSlogan: true
 'Button25':
   InMenu: 'Manage2'
   CustomName: '§8[§a切换为黑夜§8]'
-  Material: 'INK_SACK'
-  SubID: 4
+  Material: 'BLUE_DYE'
+  SubID: 0
   Index: 21
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
     - '§c所需特殊权限:§d<SefHome.Night>'
   LeftInTo: 'sh Night'
@@ -397,11 +397,11 @@ VisitSlogan: true
 'Button26':
   InMenu: 'Manage2'
   CustomName: '§8[§a切换为雨天§8]'
-  Material: 'INK_SACK'
-  SubID: 5
+  Material: 'PURPLE_DYE'
+  SubID: 0
   Index: 23
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
     - '§c所需特殊权限:§d<SefHome.Rain>'
   LeftInTo: 'sh Rain'
@@ -410,11 +410,11 @@ VisitSlogan: true
 'Button27':
   InMenu: 'Manage2'
   CustomName: '§8[§a切换为晴天§8]'
-  Material: 'INK_SACK'
-  SubID: 6
+  Material: 'CYAN_DYE'
+  SubID: 0
   Index: 25
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
     - '§c所需特殊权限:§d<SefHome.Sun>'
   LeftInTo: 'sh Sun'
@@ -423,11 +423,11 @@ VisitSlogan: true
 'Button28':
   InMenu: 'Manage2'
   CustomName: '§8[§a设置边界的中心§8]'
-  Material: 'INK_SACK'
-  SubID: 9
+  Material: 'PINK_DYE'
+  SubID: 0
   Index: 30
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
     - '§c将家园的中心设置为您当前的坐标[边界移动]'
     - '§c所需特殊权限:§d<SefHome.SetSpawn>'
@@ -437,11 +437,11 @@ VisitSlogan: true
 'Button29':
   InMenu: 'Manage2'
   CustomName: '§8[§a退出加入的家园§8]'
-  Material: 'INK_SACK'
-  SubID: 7
+  Material: 'LIGHT_GRAY_DYE'
+  SubID: 0
   Index: 32
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
     - '§c你真的要离开家园吗(哭唧唧>_<)'
   LeftInTo: 'sh Quit'
@@ -450,11 +450,11 @@ VisitSlogan: true
 'Button30':
   InMenu: 'Manage2'
   CustomName: '§8[§a删除家园§8]'
-  Material: 'INK_SACK'
-  SubID: 8
+  Material: 'GRAY_DYE'
+  SubID: 0
   Index: 34
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores:
     - '§c你真的要删除家园吗(哭唧唧>_<)'
     - '§c温馨提示 -> 创建家园后地形无法更改'
@@ -469,7 +469,7 @@ VisitSlogan: true
   SubID: 0
   Index: 41
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores: []
   LeftInTo: 'sh open main'
   RightInTo: ''
@@ -481,7 +481,7 @@ VisitSlogan: true
   SubID: 0
   Index: 37
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores: []
   LeftInTo: 'sh open manage'
   RightInTo: ''
@@ -493,7 +493,7 @@ VisitSlogan: true
   SubID: 0
   Index: 50
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores: []
   LeftInTo: 'sh open main'
   RightInTo: ''
@@ -505,7 +505,7 @@ VisitSlogan: true
   SubID: 0
   Index: 50
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores: []
   LeftInTo: 'sh open manage'
   RightInTo: ''
@@ -517,7 +517,7 @@ VisitSlogan: true
   SubID: 0
   Index: 50
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores: []
   LeftInTo: 'sh open manage'
   RightInTo: ''
@@ -529,7 +529,7 @@ VisitSlogan: true
   SubID: 0
   Index: 50
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores: []
   LeftInTo: 'sh open manage'
   RightInTo: ''
@@ -541,18 +541,193 @@ VisitSlogan: true
   SubID: 0
   Index: 11
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores: []
   LeftInTo: 'sh nether'
   RightInTo: ''
 'Button38':
   InMenu: 'Visit'
   CustomName: '§8[§c公共末地§8]'
-  Material: 'ENDER_STONE'
+  Material: 'END_STONE'
   SubID: 0
   Index: 12
   Enchants:
-    - 'ARROW_DAMAGE,1'
+    - 'POWER,1'
   Lores: []
   LeftInTo: 'sh end'
   RightInTo: ''
+
+# ===========================================================================
+# =  模板化 GUI(可选新功能,独立于旧系统;按钮字段/LeftInTo等语义完全一致)      =
+# =  用法:                                                                    =
+# =    1) 页面两种写法,可并存:                                                 =
+# =       a. 在本文件 TemplateGuis 段里写(页名与 "sh open 页名" 对应,不区分大小写) =
+# =       b. 把 GUI.yml 按菜单拆成独立文件(M4c,UltimateShop 式一页一文件):     =
+# =          在 插件目录/menus/ 下新建 xxx.yml,文件内容 = 该页整段配置,        =
+# =          文件名即页名(如 menus/Visit.yml);同名页会覆盖本文件里的 TemplateGuis. =
+# =       保存后执行 /sh reload 即生效;某页没有模板时仍渲染原版界面。          =
+# =    2) 每页支持: Kind 动态页类型(可选) / Title / Size / Layout(每行9字符,  =
+# =       '0' 或空格=空位,其它字符对应 Buttons 中的同名按键)。                =
+# =    3) 按钮字段与原 GUI 完全相同: Material / SubID / CustomName / Lores /   =
+# =       Enchants / LeftInTo / RightInTo / KeepOpen;Lore 支持 %SelfHome_...%  =
+# =       PlaceholderAPI 占位符。                                              =
+# =    4) Material 材质: 原版('DIAMOND')、原版+数据值('WOOL:5')、ItemsAdder    =
+# =       ('itemsadder:物品id'),CraftEngine 等其它插件需先在下面的              =
+# =       TemplateItemResolvers 注册解析器(见注释),再使用你注册的前缀。        =
+# =    5) 动态页(M4b): Visit/Check/Invite/Trust/Deny 现在也能用模板了。        =
+# =       Kind: 该页的动态数据源(Visit/Check/Invite/Trust/Deny,大小写不敏感)   =
+# =       ListChar: 布局中的列表占位符,默认 '#'(建议 Layout 每行加引号)        =
+# =       Layout 里每个占位符 = 一格里放一条数据,按行序自动填满,超出自动分页;  =
+# =       一页容量 = 占位符个数。翻页按钮 = 布局里任意按钮写 PageAction: NEXT  =
+# =       或 PREV(点击翻上/下页,数据与分页状态自动保留)。                       =
+# =       List 段(可选)统一设置列表项外观与点击:                                =
+# =         Material: 所有列表项用此材质(支持 itemsadder:/craftengine: 等);     =
+# =                   缺省=各 Kind 原生图标(头颅/家园图标)。                    =
+# =         Name/Lores: 列表项名称与Lore,支持占位符 <Name>(该行数据名/家园名),  =
+# =                    %SelfHome_...%/PAPI;缺省=原版名称与Lore。                 =
+# =         LeftInTo/RightInTo/KeepOpen: 点击列表项执行的命令,<Name> 会被替换;  =
+# =                    缺省=原生命令语义(Visit/Check 点击传送,Invite=邀请/Kick,  =
+# =                    Trust=信任/移除,Deny=拒绝/解除)。                         =
+# =       完整示例见文末 "动态页示例"。                                          =
+# ===========================================================================
+
+# 自定义物品解析器注册(M1): 命名空间前缀 -> 如何获取 ItemStack
+#   Plugin:       插件名(用于检测是否安装)
+#   Class:        提供静态方法的全限定类名
+#   Method:       静态方法名(入参为 String 物品ID)
+#   DirectItem:   true = 该方法直接返回 ItemStack
+#                 false = 返回中间对象,再调用 CreateMethod 得到 ItemStack
+#   CreateMethod: 可选;DirectItem=false 时第二步的无参方法名,默认 create
+TemplateItemResolvers:
+  itemsadder:
+    Plugin: ItemsAdder
+    Class: dev.lone.itemsadder.api.CustomStack
+    Method: byId
+    DirectItem: false
+  # itemsadder 亦内置支持 'ia:' 与 'itemsadder:' 前缀,即使不加这段也可用。
+  # craftengine(已按 CraftEngine 26.8.1 验证:byId -> BukkitItemDefinition.buildBukkitItem)。
+  # 取消注释即启用;使用时材质写: craftengine:<namespace>:<物品ID>
+  # craftengine:
+  #   Plugin: CraftEngine
+  #   Class: 'net.momirealms.craftengine.bukkit.api.CraftEngineItems'
+  #   Method: 'byId'
+  #   CreateMethod: 'buildBukkitItem'
+  #   DirectItem: false
+
+# ==================== 以下为 TemplateGuis 完整示例(全部注释,需要时取消注释) ====================
+# TemplateGuis:
+#   Main:                                             # 示例: Main 页(等价于原主菜单)
+#     Title: '§b>>> §dA Lengendary Home'
+#     Size: 45
+#     Layout:                                         # 每行9格,已按原按钮位置摆放
+#       - 'PPPP1PPPP'                                 # 第1行: 庄园系统 居中
+#       - 'P0000000P'
+#       - 'P0203040P'                                 # 第3行: 创建/管理/访问
+#       - 'P0000000P'
+#       - 'PPPPPPPP5'                                 # 最后一行: 关闭
+#     Buttons:
+#       P:                                            # 装饰玻璃板
+#         Material: 'BLACK_STAINED_GLASS_PANE'
+#         CustomName: ''
+#         Lores: []
+#       '1':                                          # 庄园系统
+#         Material: 'COMPASS'                         # 换用物品插件材质示例:
+#         # Material: 'itemsadder:myitems:home_compass'
+#         CustomName: '§8[§a庄园系统§8]'
+#         Enchants:
+#           - 'POWER,1'
+#         Lores:
+#           - '§e总家园数量:§a%SelfHome_WorldAmount%个'
+#           - '§d左键 -> §6返回到家园或您已加入的家园'
+#           - '§d右键 -> §6查询在全服内拥有权限的家园'
+#         LeftInTo: 'sh home'
+#         RightInTo: 'sh open check'
+#         KeepOpen: true
+#       '2':                                          # 创建家园
+#         Material: 'NETHER_STAR'
+#         CustomName: '§8[§a创建家园§8]'
+#         Enchants:
+#           - 'POWER,1'
+#         Lores:
+#           - '§d左键 -> §6创建独属于你自己的家园'
+#         LeftInTo: 'sh open create'
+#         RightInTo: ''
+#         KeepOpen: true
+#       '3':                                          # 管理家园(查看当前世界状态)
+#         Material: 'BOOK'
+#         CustomName: '§8[§a管理家园§8]'
+#         Enchants:
+#           - 'POWER,1'
+#         Lores:
+#           - '§d当前所在世界的状态列表:'
+#           - '§a主 人:§e         %SelfHome_World_OwnerName%'
+#           - '§e家园管理员:§e   %SelfHome_World_ManagerList%'
+#           - '§6家园信任者:§e   %SelfHome_World_TrustList%'
+#           - '§c家园黑名单:§e   %SelfHome_World_BlackList%'
+#           - '§b家园器械数:§e   %SelfHome_World_Tile%'
+#           - '§b家园实体数:§e   %SelfHome_World_Entity%'
+#           - '§b家园掉落物:§e   %SelfHome_World_DropItem%'
+#           - '§b家园等级数:§e   %SelfHome_World_Level%'
+#           - '§b家园PVP状态:§e  %SelfHome_World_PVP%'
+#           - '§b家园丢弃状态:§e %SelfHome_World_Drop%'
+#           - '§b家园拾取状态:§e %SelfHome_World_Pickup%'
+#           - '§b家园边界大小:§e %SelfHome_World_Radius%'
+#           - '§b家园访问状态:§e %SelfHome_World_Public%'
+#         LeftInTo: 'sh open manage'
+#         RightInTo: ''
+#         KeepOpen: true
+#       '4':                                          # 访问家园
+#         Material: 'BEACON'
+#         CustomName: '§8[§a访问家园§8]'
+#         Enchants:
+#           - 'POWER,1'
+#         Lores:
+#           - '§e加载的家园数量:§a%SelfHome_LoadWorlds%个'
+#         LeftInTo: 'sh open visit'
+#         RightInTo: ''
+#         KeepOpen: true
+#       '5':                                          # 关闭
+#         Material: 'FEATHER'
+#         CustomName: '§8[§a关闭§8]'
+#         Enchants:
+#           - 'POWER,1'
+#         Lores: []
+#         LeftInTo: 'sh close'
+#         RightInTo: ''
+#         KeepOpen: false
+# ==================== TemplateGuis 示例结束 ====================
+# ==================== 动态页示例(全部注释;可整段放进 menus/Visit.yml 启用) ====================
+# 说明: 行首是 '#' 会变成 YAML 注释,所以含 '#' 占位符的 Layout 行务必加引号,
+#       或用别的字符(ListChar)并在布局里用它,例如下方用 'L'。
+# TemplateGuis:
+#   Visit:
+#     Kind: Visit                                     # M4b: 动态数据源(必填才会走动态模板)
+#     Title: '§b>>> §d访问家园'
+#     Size: 54
+#     Layout:
+#       - 'PPPPPPPP1'                                 # 第1行标题/翻上页/翻下页按钮示例
+#       - 'PLLLLLLLP'
+#       - 'PLLLLLLLP'
+#       - 'PLLLLLLLP'
+#       - 'PLLLLLLLP'
+#       - 'PPPPPPPPP'
+#     ListChar: 'L'                                   # 列表占位符(每页容量=7*4=28)
+#     Buttons:
+#       P:
+#         Material: 'itemsadder:myitems:border'       # 边框可用 IA/CE 材质
+#         CustomName: ''
+#         Lores: []
+#       '1':
+#         Material: 'craftengine:minecraft:diamond'   # 按钮也可用 craftengine:<ns>:<id>
+#         CustomName: '§8[§a上一页§8]'
+#         PageAction: PREV                            # 点击翻上一页
+#         Lores: []
+#     List:                                           # 可选: 列表项统一外观与点击
+#       # Material: 'itemsadder:xxx'                  # 给所有列表项固定材质(缺省=原版头颅/家园图标)
+#       # Name: '&f<Name>'                            # <Name>=家园名(缺省=原版名称)
+#       # Lores:
+#       #   - '§7左键传送到 <Name>'
+#       # LeftInTo: 'sh v <Name>'                     # 缺省亦为原生命令语义
+#       # RightInTo: 'sh v <Name>'
+#       # KeepOpen: true
+# ==================== 动态页示例结束 ====================

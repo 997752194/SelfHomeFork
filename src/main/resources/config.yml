@@ -98,6 +98,13 @@ AfterUpdateDispathCommand: []
 #是否开启删除的二次确认
 EnableConfirmDelete: false
 
+#是否开启家园重置(/sh reset)的二次确认
+EnableConfirmReset: true
+#家园重置(/sh reset)的冷却时间(秒)
+ResetCooldown: 300
+#家园重置(/sh reset)所需金币,0为免费;拥有 SelfHome.Reset.Free 权限的玩家免费
+ResetCostMoney: 0
+
 
 #默认创建的家园世界/SH create 2 [设置为0则禁用]
 NormalType: 2

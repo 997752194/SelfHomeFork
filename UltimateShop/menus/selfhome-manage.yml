@@ -1,0 +1,157 @@
+# ============================================================
+# UltimateShop 菜单 - 还原 SelfHome 原版 GUI (GUI.yml 中 InMenu: Manage)
+# 菜单ID/文件名: selfhome-manage  打开指令: /shop menu selfhome-manage
+# 对应原界面标题: ManageTitle
+# 按钮图标/名称/Lore/点击指令均取自 GUI.yml 的 Button11-Button21
+# 注: 邀请/信任/拉黑三个原按钮打开的是 SelfHome 原生列表GUI, 此处保留原指令。
+# ============================================================
+# title: '&b>>> &dManager Extra Function 1'
+title: '&b>>> &d家园系统-管理1'
+size: 45
+
+layout:
+  - '000000000'
+  - '00I0T0D00'
+  - '00E0U0V00'
+  - '00W0P0L00'
+  - '0000R000N'
+
+buttons:
+  0:
+    display-item:
+      material: BLACK_STAINED_GLASS_PANE
+      name: ' '
+  # ---- 原 Button11: 邀请玩家 (打开 SelfHome 原生 Invite 界面) ----
+  I:
+    display-item:
+      material: DIAMOND_HELMET
+      name: '&8[&a邀请玩家&8]'
+      lore:
+        - '&d家园管理员: %SelfHome_ManagerList%'
+    actions:
+      1:
+        type: player_command
+        command: 'sh open invite'
+  # ---- 原 Button12: 信任玩家 (打开 SelfHome 原生 Trust 界面) ----
+  T:
+    display-item:
+      material: IRON_HELMET
+      name: '&8[&a信任玩家&8]'
+      lore:
+        - '&d家园信任列表: %SelfHome_TrustList%'
+    actions:
+      1:
+        type: player_command
+        command: 'sh open trust'
+  # ---- 原 Button13: 拉黑玩家 (打开 SelfHome 原生 Deny 界面) ----
+  D:
+    display-item:
+      material: LEATHER_HELMET
+      name: '&8[&a拉黑玩家&8]'
+      lore:
+        - '&d家园拉黑名单: %SelfHome_BlockList%'
+    actions:
+      1:
+        type: player_command
+        command: 'sh open Deny'
+  # ---- 原 Button14: 设置传送点 ----
+  E:
+    display-item:
+      material: BEACON
+      name: '&8[&a设置传送点&8]'
+      lore:
+        - '&d传送点: %SelfHome_World_TeleportLocation%'
+    actions:
+      1:
+        type: player_command
+        command: 'sh tpset'
+      2:
+        type: close
+  # ---- 原 Button15: 切换访问权限 ----
+  U:
+    display-item:
+      material: NETHER_STAR
+      name: '&8[&a切换访问&8]'
+      lore:
+        - '&d传送点: %SelfHome_Public%'
+    actions:
+      1:
+        type: player_command
+        command: 'sh public'
+      2:
+        type: close
+  # ---- 原 Button16: 切换切磋(PVP)权限 ----
+  V:
+    display-item:
+      material: DIAMOND_SWORD
+      name: '&8[&a切换切磋权限&8]'
+      lore:
+        - '&d切换状态: &a%SelfHome_pvp%'
+    actions:
+      1:
+        type: player_command
+        command: 'sh pvp'
+      2:
+        type: close
+  # ---- 原 Button17: 切换丢弃权限 ----
+  W:
+    display-item:
+      material: GLOWSTONE_DUST
+      name: '&8[&a切换丢弃权限&8]'
+      lore:
+        - '&d切换状态: &a%SelfHome_Drop%'
+    actions:
+      1:
+        type: player_command
+        command: 'sh Drop'
+      2:
+        type: close
+  # ---- 原 Button18: 切换拾取权限 ----
+  P:
+    display-item:
+      material: EXPERIENCE_BOTTLE
+      name: '&8[&a切换拾取权限&8]'
+      lore:
+        - '&d切换状态: &a%SelfHome_Pickup%'
+    actions:
+      1:
+        type: player_command
+        command: 'sh Pickup'
+      2:
+        type: close
+  # ---- 原 Button19: 升级家园 ----
+  L:
+    display-item:
+      material: SUGAR
+      name: '&8[&a升级家园&8]'
+      lore:
+        - '&d当前等级: &a%SelfHome_Level%/%SelfHome_MaxLevel%'
+        - '&d升级所需金币: %SelfHome_UpdateMoney%'
+        - '&d升级所需点券: %SelfHome_UpdatePoints%'
+        - '&d升级所需物品: %SelfHome_UpdateItems%'
+        - '&d升级所需中文: %SelfHome_UpdateItemsChineseName%'
+        - '&d升级所需数量: %SelfHome_UpdateItemsAmount%'
+    actions:
+      1:
+        type: player_command
+        command: 'sh update'
+      2:
+        type: close
+  # ---- 原 Button21: 返回主界面 ----
+  R:
+    display-item:
+      material: FEATHER
+      name: '&8[&a返回&8]'
+    actions:
+      1:
+        type: open_menu
+        menu: selfhome
+  # ---- 原 Button20: 下一页 (进入 Manage2) ----
+  N:
+    display-item:
+      material: STRING
+      name: '&8[&a下一页&8]'
+    actions:
+      1:
+        type: open_menu
+        menu: selfhome-manage2

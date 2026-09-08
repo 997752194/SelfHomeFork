@@ -1,0 +1,82 @@
+# =====================================================================
+# 默认模板: 主界面 (原版布局, 由 sh open main / sh open 打开)
+# 说明:
+#   - 本文件为插件内置的默认模板(M4c 一页一文件), 随插件发布。
+#   - 直接修改本文件, 保存后执行 /sh reload 即可生效。
+#   - 材质栏支持 IA/CE: 原版 'DIAMOND'、数据值 'WOOL:5'、
+#     ItemsAdder 'itemsadder:物品id'、craftengine 等(前缀需在 GUI.yml 注册)。
+#   - 颜色符用 '&', 名称/Lore 支持 %SelfHome_...% 与 PlaceholderAPI。
+# 布局: 每行 9 格, '0' 或空格=空位, 其余字符对应 Buttons 按键, P=背景板。
+# =====================================================================
+# Title: '&b>>> &dA Lengendary Home'
+Title: '&b>>> &d家园系统'
+Size: 45
+Layout:
+  - 'PPPPAPPPP'
+  - 'P0000000P'
+  - 'P0B0C0D0P'
+  - 'P0000000P'
+  - 'PPPPPPPPE'
+Buttons:
+  P:
+    Material: 'BLACK_STAINED_GLASS_PANE'
+    CustomName: ''
+  A:
+    Material: 'COMPASS'
+    CustomName: '&8[&a庄园系统&8]'
+    Enchants:
+      - 'POWER,1'
+    Lores:
+      - '&e总家园数量:&a%SelfHome_WorldAmount%个'
+      - '&d左键 -> &6返回到家园或您已加入的家园'
+      - '&d右键 -> &6查询在全服内拥有权限的家园'
+    LeftInTo: 'sh home'
+    RightInTo: 'sh open check'
+    KeepOpen: true
+  B:
+    Material: 'NETHER_STAR'
+    CustomName: '&8[&a创建家园&8]'
+    Enchants:
+      - 'POWER,1'
+    Lores:
+      - '&d左键 -> &6创建独属于你自己的家园'
+    LeftInTo: 'sh open create'
+    KeepOpen: true
+  C:
+    Material: 'BOOK'
+    CustomName: '&8[&a管理家园&8]'
+    Enchants:
+      - 'POWER,1'
+    Lores:
+      - '&d当前所在世界的状态列表:'
+      - '&a主 人:&e         %SelfHome_World_OwnerName%'
+      - '&e家园管理员:&e   %SelfHome_World_ManagerList%'
+      - '&6家园信任者:&e   %SelfHome_World_TrustList%'
+      - '&c家园黑名单:&e   %SelfHome_World_BlackList%'
+      - '&b家园器械数:&e   %SelfHome_World_Tile%'
+      - '&b家园实体数:&e   %SelfHome_World_Entity%'
+      - '&b家园掉落物:&e   %SelfHome_World_DropItem%'
+      - '&b家园等级数:&e   %SelfHome_World_Level%'
+      - '&b家园PVP状态:&e  %SelfHome_World_PVP%'
+      - '&b家园丢弃状态:&e %SelfHome_World_Drop%'
+      - '&b家园拾取状态:&e %SelfHome_World_Pickup%'
+      - '&b家园边界大小:&e %SelfHome_World_Radius%'
+      - '&b家园访问状态:&e %SelfHome_World_Public%'
+    LeftInTo: 'sh open manage'
+    KeepOpen: true
+  D:
+    Material: 'BEACON'
+    CustomName: '&8[&a访问家园&8]'
+    Enchants:
+      - 'POWER,1'
+    Lores:
+      - '&e加载的家园数量:&a%SelfHome_LoadWorlds%个'
+    LeftInTo: 'sh open visit'
+    KeepOpen: true
+  E:
+    Material: 'FEATHER'
+    CustomName: '&8[&a关闭&8]'
+    Enchants:
+      - 'POWER,1'
+    LeftInTo: 'sh close'
+    KeepOpen: false

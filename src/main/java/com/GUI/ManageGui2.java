@@ -25,7 +25,7 @@ public class ManageGui2 implements InventoryHolder {
                     ManageGui2.this.MainGui.clear();
                     if (Variable.GUI_YML.getBoolean("EnableManageGui2NormalPane")) {
                         try {
-                            new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PaneMaterial")));
+                            new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PaneMaterial")));
                         } catch (Exception e) {
                             String temp5 = Variable.Lang_YML.getString("GlassPaneNotFound");
                             if (temp5.contains("<Material>")) {
@@ -36,7 +36,7 @@ public class ManageGui2 implements InventoryHolder {
                             return;
                         }
 
-                        ItemStack blb1 = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PaneMaterial")));
+                        ItemStack blb1 = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PaneMaterial")));
                         blb1.setDurability((short)15);
                         ItemMeta i1 = blb1.getItemMeta();
                         i1.setDisplayName("");
@@ -66,7 +66,7 @@ public class ManageGui2 implements InventoryHolder {
                         if (Variable.GUI_YML.getString(String.valueOf(temp) + ".InMenu") != null
                             && Variable.GUI_YML.getString(String.valueOf(temp) + ".InMenu").equalsIgnoreCase("Manage2")) {
                             try {
-                                new ItemStack(Material.valueOf(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
+                                new ItemStack(NativeItems.material(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
                             } catch (Exception e) {
                                 String temp5 = Variable.Lang_YML.getString("MaterialNotFound");
                                 if (temp5.contains("<Material>")) {
@@ -81,7 +81,7 @@ public class ManageGui2 implements InventoryHolder {
                                 return;
                             }
 
-                            ItemStack item = new ItemStack(Material.valueOf(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
+                            ItemStack item = new ItemStack(NativeItems.material(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
                             if (Variable.GUI_YML.getInt(String.valueOf(temp) + ".SubID") != 0) {
                                 item.setDurability((short)Variable.GUI_YML.getInt(String.valueOf(temp) + ".SubID"));
                             }

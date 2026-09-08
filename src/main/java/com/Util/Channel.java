@@ -64,16 +64,7 @@ public class Channel {
 
         (new BukkitRunnable() {
             public void run() {
-                File f = null;
-                if (Variable.world_prefix.equalsIgnoreCase("")) {
-                    if (!Bukkit.getVersion().toString().toUpperCase().contains("ARCLIGHT") && !Bukkit.getVersion().toString().contains("1.20.1")) {
-                        f = new File(String.valueOf(Variable.single_server_gen) + "world" + Variable.file_loc_prefix);
-                    } else {
-                        f = new File(String.valueOf(Variable.single_server_gen) + Variable.world_prefix);
-                    }
-                } else {
-                    f = new File(String.valueOf(Variable.single_server_gen) + Variable.world_prefix);
-                }
+                File f = Util.getHomeWorldTargetFolder(home_name).getParentFile();
 
                 ByteArrayDataOutput out = ByteStreams.newDataOutput();
                 out.writeUTF("Forward");

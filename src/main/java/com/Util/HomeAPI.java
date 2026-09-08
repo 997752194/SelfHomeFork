@@ -1,6 +1,5 @@
 package com.Util;
 
-import com.SelfHome.Main;
 import com.SelfHome.Variable;
 import java.io.File;
 import java.util.ArrayList;
@@ -9,7 +8,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitRunnable;
 
 public class HomeAPI {
     public static List<Home> getHomes() {
@@ -91,22 +89,7 @@ public class HomeAPI {
         }
 
         Bukkit.unloadWorld(String.valueOf(Variable.world_prefix) + name, true);
-        (new BukkitRunnable() {
-            public void run() {
-                File f;
-                if (Variable.world_prefix.equalsIgnoreCase("")) {
-                    if (Bukkit.getVersion().toString().toUpperCase().contains("ARCLIGHT")) {
-                        f = new File(String.valueOf(Variable.single_server_gen) + Variable.world_prefix + name);
-                    } else {
-                        f = new File(String.valueOf(Variable.single_server_gen) + "world" + Variable.file_loc_prefix + name);
-                    }
-                } else {
-                    f = new File(String.valueOf(Variable.single_server_gen) + Variable.world_prefix + name);
-                }
-
-                Util.deleteFile(f);
-            }
-        }).runTaskLater(Main.JavaPlugin, 5L);
+        Util.scheduleDeleteHomeWorld(name, world);
     }
 
     public boolean hasPermission(Player p, String name) {

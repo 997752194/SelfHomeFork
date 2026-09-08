@@ -405,15 +405,7 @@ public class init implements Listener {
                                         long before_time = Long.valueOf(MySQL.getVisitTime(worldname));
                                         long distance = (System.currentTimeMillis() - before_time) / 86400000L;
                                         if (distance <= Main.JavaPlugin.getConfig().getLong("NoBackup")) {
-                                            if (Variable.world_prefix.equalsIgnoreCase("")) {
-                                                if (Bukkit.getVersion().toString().toUpperCase().contains("ARCLIGHT")) {
-                                                    f = new File(String.valueOf(Variable.single_server_gen) + Variable.world_prefix + worldname);
-                                                } else {
-                                                    f = new File(String.valueOf(Variable.single_server_gen) + "world" + Variable.file_loc_prefix + worldname);
-                                                }
-                                            } else {
-                                                f = new File(String.valueOf(Variable.single_server_gen) + Variable.world_prefix + worldname);
-                                            }
+                                            f = Util.getHomeWorldTargetFolder(worldname);
 
                                             String oldDir = OriginalBackup_location + Variable.file_loc_prefix + worldname;
 
@@ -464,15 +456,7 @@ public class init implements Listener {
 
                                         String oldDir = OriginalBackup_location + Variable.file_loc_prefix + want_to;
                                         File f = null;
-                                        if (Variable.world_prefix.equalsIgnoreCase("")) {
-                                            if (Bukkit.getVersion().toString().toUpperCase().contains("ARCLIGHT")) {
-                                                f = new File(String.valueOf(Variable.single_server_gen) + Variable.world_prefix + want_to);
-                                            } else {
-                                                f = new File(String.valueOf(Variable.single_server_gen) + "world" + Variable.file_loc_prefix + want_to);
-                                            }
-                                        } else {
-                                            f = new File(String.valueOf(Variable.single_server_gen) + Variable.world_prefix + want_to);
-                                        }
+                                        f = Util.getHomeWorldTargetFolder(want_to);
 
                                         try {
                                             Util.copyDir(f.getPath(), oldDir);

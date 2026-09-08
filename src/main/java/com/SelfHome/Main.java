@@ -19,6 +19,7 @@ import com.Listeners.HomeProtectInteractListener;
 import com.Listeners.HomeProtectPlaceListener;
 import com.Listeners.InteractBlackListener;
 import com.Listeners.InteractMenuListener;
+import com.GUI.template.TemplateGuiListener;
 import com.Listeners.InventoryClickListener;
 import com.Listeners.InventoryDragListener;
 import com.Listeners.InventoryMoveItemListener;
@@ -243,6 +244,7 @@ public class Main extends JavaPlugin implements PluginMessageListener {
         Bukkit.getPluginManager().registerEvents(new InventoryDragListener(), this);
         Bukkit.getPluginManager().registerEvents(new InventoryPickupItemListener(), this);
         Bukkit.getPluginManager().registerEvents(new InventoryMoveItemListener(), this);
+        Bukkit.getPluginManager().registerEvents(new TemplateGuiListener(), this);
         if (JavaPlugin.getConfig().getBoolean("EnableHeightLimit")) {
             Bukkit.getPluginManager().registerEvents(new MaxHeightPlaceListener(), this);
             Bukkit.getConsoleSender().sendMessage(Variable.Lang_YML.getString("EnableHeightLimit"));
@@ -525,6 +527,23 @@ public class Main extends JavaPlugin implements PluginMessageListener {
         Variable.getName_yml = YamlConfiguration.loadConfiguration(f2);
         Variable.GUI_YML = YamlConfiguration.loadConfiguration(new File(JavaPlugin.getDataFolder() + Variable.file_loc_prefix + "GUI.yml"));
         ConfigUpdate.update();
+        // M4c - 加载 menus/*.yml(每菜单一文件)并合并进 TemplateGuis 视图
+        File menusFolder = new File(JavaPlugin.getDataFolder() + Variable.file_loc_prefix + "menus");
+        if (!menusFolder.isDirectory()) {
+            menusFolder.mkdirs();
+        }
+        // M4d - 首次启用: 把内置的 9 个原版样式默认模板写出到 menus/(不覆盖已有文件)
+        String[] defaultMenus = {"Main", "Create", "Manage", "Manage2", "Visit", "Check", "Invite", "Trust", "Deny"};
+        for (String menu : defaultMenus) {
+            File target = new File(menusFolder, menu + ".yml");
+            if (!target.exists()) {
+                try {
+                    JavaPlugin.saveResource("menus/" + menu + ".yml", false);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        com.GUI.template.TemplateMenusLoader.reload();
         Variable.Soil = JavaPlugin.getConfig().getString("SoilType");
         initHome.init();
     }
@@ -558,16 +577,7 @@ public class Main extends JavaPlugin implements PluginMessageListener {
                         wt.home_name = somedata[2];
                         wt.file_loc = somedata[3];
                         MySQL.setServer(wt.home_name, JavaPlugin.getConfig().getString("Server"));
-                        File new_f = null;
-                        if (Variable.world_prefix.equalsIgnoreCase("")) {
-                            if (!Bukkit.getVersion().toString().toUpperCase().contains("ARCLIGHT") && !Bukkit.getVersion().toString().contains("1.20.1")) {
-                                new_f = new File(String.valueOf(Variable.single_server_gen) + "world" + Variable.file_loc_prefix + wt.home_name);
-                            } else {
-                                new_f = new File(String.valueOf(Variable.single_server_gen) + Variable.world_prefix + wt.home_name);
-                            }
-                        } else {
-                            new_f = new File(String.valueOf(Variable.single_server_gen) + Variable.world_prefix + wt.home_name);
-                        }
+                        File new_f = Util.getHomeWorldTargetFolder(wt.home_name);
 
                         if (new_f.isDirectory()) {
                             Util.deleteFile(new_f);

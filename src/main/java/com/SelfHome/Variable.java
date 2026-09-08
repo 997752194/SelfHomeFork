@@ -15,6 +15,8 @@ public class Variable {
     public static List<Player> cooldown = new ArrayList<>();
     public static List<String> waitDeleteconfirm = new ArrayList<>();
     public static List<String> Deletecooldown = new ArrayList<>();
+    public static List<String> waitResetconfirm = new ArrayList<>();
+    public static List<String> Resetcooldown = new ArrayList<>();
     public static List<String> KeepWorlds = new ArrayList<>();
     public static Boolean First = true;
     public static String Final = "";

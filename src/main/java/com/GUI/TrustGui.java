@@ -41,7 +41,7 @@ public class TrustGui implements InventoryHolder {
                     TrustGui.this.MainGui.clear();
                     if (Variable.GUI_YML.getBoolean("EnableTrustGuiNormalPane")) {
                         try {
-                            new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PaneMaterial")));
+                            new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PaneMaterial")));
                         } catch (Exception e) {
                             String temp5 = Variable.Lang_YML.getString("GlassPaneNotFound");
                             if (temp5.contains("<Material>")) {
@@ -52,7 +52,7 @@ public class TrustGui implements InventoryHolder {
                             return;
                         }
 
-                        ItemStack blb1 = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PaneMaterial")));
+                        ItemStack blb1 = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PaneMaterial")));
                         blb1.setDurability((short)15);
                         ItemMeta i1 = blb1.getItemMeta();
                         i1.setDisplayName("");
@@ -78,12 +78,12 @@ public class TrustGui implements InventoryHolder {
                         }
                     }
 
-                    ItemStack next = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("NextMaterial")));
+                    ItemStack next = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("NextMaterial")));
                     ItemMeta next_meta = next.getItemMeta();
                     next_meta.setDisplayName(Variable.GUI_YML.getString("Next"));
                     next.setItemMeta(next_meta);
                     TrustGui.this.MainGui.setItem(53, next);
-                    ItemStack prev = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PrevMaterial")));
+                    ItemStack prev = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PrevMaterial")));
                     ItemMeta prev_meta = next.getItemMeta();
                     prev_meta.setDisplayName(Variable.GUI_YML.getString("Prev"));
                     prev.setItemMeta(prev_meta);
@@ -94,7 +94,7 @@ public class TrustGui implements InventoryHolder {
                         if (Variable.GUI_YML.getString(String.valueOf(temp) + ".InMenu") != null
                             && Variable.GUI_YML.getString(String.valueOf(temp) + ".InMenu").equalsIgnoreCase("Trust")) {
                             try {
-                                new ItemStack(Material.valueOf(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
+                                new ItemStack(NativeItems.material(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
                             } catch (Exception e) {
                                 String temp5 = Variable.Lang_YML.getString("MaterialNotFound");
                                 if (temp5.contains("<Material>")) {
@@ -109,7 +109,7 @@ public class TrustGui implements InventoryHolder {
                                 return;
                             }
 
-                            ItemStack item = new ItemStack(Material.valueOf(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
+                            ItemStack item = new ItemStack(NativeItems.material(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
                             if (Variable.GUI_YML.getInt(String.valueOf(temp) + ".SubID") != 0) {
                                 item.setDurability((short)Variable.GUI_YML.getInt(String.valueOf(temp) + ".SubID"));
                             }
@@ -144,7 +144,7 @@ public class TrustGui implements InventoryHolder {
                         Player temp = TrustGui.this.players.get(c);
                         if (!Variable.GUI_YML.getString("HeadMaterial").toUpperCase().contains("HEAD")
                             && !Variable.GUI_YML.getString("HeadMaterial").toUpperCase().contains("SKULL")) {
-                            ItemStack item = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")));
+                            ItemStack item = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")));
                             ItemMeta i_meta = item.getItemMeta();
                             i_meta.setDisplayName(String.valueOf(Variable.Lang_YML.getString("TrustGuiPrefix")) + temp.getName());
                             List<String> lores = new ArrayList<>();
@@ -158,7 +158,7 @@ public class TrustGui implements InventoryHolder {
                             TrustGui.this.MainGui.addItem(new ItemStack[]{item});
                         } else {
                             try {
-                                new ItemStack(Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal());
+                                new ItemStack(NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal());
                             } catch (Exception e) {
                                 String temp5 = Variable.Lang_YML.getString("PlayerHeadMaterialNotFound");
                                 if (temp5.contains("<Material>")) {
@@ -169,7 +169,7 @@ public class TrustGui implements InventoryHolder {
                                 return;
                             }
 
-                            ItemStack skull = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal());
+                            ItemStack skull = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal());
                             SkullMeta player_SKULL = (SkullMeta)skull.getItemMeta();
                             if (Variable.GUI_YML.getBoolean("EnableSkullSkin") && temp != null) {
                                 try {
@@ -203,7 +203,7 @@ public class TrustGui implements InventoryHolder {
                         TrustGui.this.MainGui.clear();
                         if (Variable.GUI_YML.getBoolean("EnableTrustGuiNormalPane")) {
                             try {
-                                new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PaneMaterial")));
+                                new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PaneMaterial")));
                             } catch (Exception e) {
                                 String temp5 = Variable.Lang_YML.getString("GlassPaneNotFound");
                                 if (temp5.contains("<Material>")) {
@@ -214,7 +214,7 @@ public class TrustGui implements InventoryHolder {
                                 return;
                             }
 
-                            ItemStack blb1 = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PaneMaterial")));
+                            ItemStack blb1 = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PaneMaterial")));
                             blb1.setDurability((short)15);
                             ItemMeta i1 = blb1.getItemMeta();
                             i1.setDisplayName("");
@@ -240,12 +240,12 @@ public class TrustGui implements InventoryHolder {
                             }
                         }
 
-                        ItemStack next = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("NextMaterial")));
+                        ItemStack next = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("NextMaterial")));
                         ItemMeta next_meta = next.getItemMeta();
                         next_meta.setDisplayName(Variable.GUI_YML.getString("Next"));
                         next.setItemMeta(next_meta);
                         TrustGui.this.MainGui.setItem(53, next);
-                        ItemStack prev = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PrevMaterial")));
+                        ItemStack prev = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PrevMaterial")));
                         ItemMeta prev_meta = next.getItemMeta();
                         prev_meta.setDisplayName(Variable.GUI_YML.getString("Prev"));
                         prev.setItemMeta(prev_meta);
@@ -256,7 +256,7 @@ public class TrustGui implements InventoryHolder {
                             if (Variable.GUI_YML.getString(String.valueOf(temp) + ".InMenu") != null
                                 && Variable.GUI_YML.getString(String.valueOf(temp) + ".InMenu").equalsIgnoreCase("Trust")) {
                                 try {
-                                    new ItemStack(Material.valueOf(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
+                                    new ItemStack(NativeItems.material(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
                                 } catch (Exception e) {
                                     String temp5 = Variable.Lang_YML.getString("MaterialNotFound");
                                     if (temp5.contains("<Material>")) {
@@ -271,7 +271,7 @@ public class TrustGui implements InventoryHolder {
                                     return;
                                 }
 
-                                ItemStack item = new ItemStack(Material.valueOf(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
+                                ItemStack item = new ItemStack(NativeItems.material(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
                                 if (Variable.GUI_YML.getInt(String.valueOf(temp) + ".SubID") != 0) {
                                     item.setDurability((short)Variable.GUI_YML.getInt(String.valueOf(temp) + ".SubID"));
                                 }
@@ -306,7 +306,7 @@ public class TrustGui implements InventoryHolder {
                             Player px = TrustGui.this.players.get(c);
                             if (!Variable.GUI_YML.getString("HeadMaterial").toUpperCase().contains("HEAD")
                                 && !Variable.GUI_YML.getString("HeadMaterial").toUpperCase().contains("SKULL")) {
-                                ItemStack item = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")));
+                                ItemStack item = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")));
                                 ItemMeta i_meta = item.getItemMeta();
                                 i_meta.setDisplayName(String.valueOf(Variable.Lang_YML.getString("TrustGuiPrefix")) + px.getName());
                                 List<String> lores = new ArrayList<>();
@@ -320,7 +320,7 @@ public class TrustGui implements InventoryHolder {
                                 TrustGui.this.MainGui.addItem(new ItemStack[]{item});
                             } else {
                                 try {
-                                    new ItemStack(Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal());
+                                    new ItemStack(NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal());
                                 } catch (Exception e) {
                                     String temp5 = Variable.Lang_YML.getString("PlayerHeadMaterialNotFound");
                                     if (temp5.contains("<Material>")) {
@@ -332,7 +332,7 @@ public class TrustGui implements InventoryHolder {
                                 }
 
                                 ItemStack skull = new ItemStack(
-                                    Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal()
+                                    NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal()
                                 );
                                 SkullMeta player_SKULL = (SkullMeta)skull.getItemMeta();
                                 if (Variable.GUI_YML.getBoolean("EnableSkullSkin") && px != null) {
@@ -374,7 +374,7 @@ public class TrustGui implements InventoryHolder {
                         TrustGui.this.MainGui.clear();
                         if (Variable.GUI_YML.getBoolean("EnableTrustGuiNormalPane")) {
                             try {
-                                new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PaneMaterial")));
+                                new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PaneMaterial")));
                             } catch (Exception e) {
                                 String temp5 = Variable.Lang_YML.getString("GlassPaneNotFound");
                                 if (temp5.contains("<Material>")) {
@@ -385,7 +385,7 @@ public class TrustGui implements InventoryHolder {
                                 return;
                             }
 
-                            ItemStack blb1 = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PaneMaterial")));
+                            ItemStack blb1 = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PaneMaterial")));
                             blb1.setDurability((short)15);
                             ItemMeta i1 = blb1.getItemMeta();
                             i1.setDisplayName("");
@@ -411,12 +411,12 @@ public class TrustGui implements InventoryHolder {
                             }
                         }
 
-                        ItemStack next = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("NextMaterial")));
+                        ItemStack next = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("NextMaterial")));
                         ItemMeta next_meta = next.getItemMeta();
                         next_meta.setDisplayName(Variable.GUI_YML.getString("Next"));
                         next.setItemMeta(next_meta);
                         TrustGui.this.MainGui.setItem(53, next);
-                        ItemStack prev = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("PrevMaterial")));
+                        ItemStack prev = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("PrevMaterial")));
                         ItemMeta prev_meta = next.getItemMeta();
                         prev_meta.setDisplayName(Variable.GUI_YML.getString("Prev"));
                         prev.setItemMeta(prev_meta);
@@ -427,7 +427,7 @@ public class TrustGui implements InventoryHolder {
                             if (Variable.GUI_YML.getString(String.valueOf(temp) + ".InMenu") != null
                                 && Variable.GUI_YML.getString(String.valueOf(temp) + ".InMenu").equalsIgnoreCase("Trust")) {
                                 try {
-                                    new ItemStack(Material.valueOf(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
+                                    new ItemStack(NativeItems.material(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
                                 } catch (Exception e) {
                                     String temp5 = Variable.Lang_YML.getString("MaterialNotFound");
                                     if (temp5.contains("<Material>")) {
@@ -442,7 +442,7 @@ public class TrustGui implements InventoryHolder {
                                     return;
                                 }
 
-                                ItemStack item = new ItemStack(Material.valueOf(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
+                                ItemStack item = new ItemStack(NativeItems.material(Variable.GUI_YML.getString(String.valueOf(temp) + ".Material")));
                                 if (Variable.GUI_YML.getInt(String.valueOf(temp) + ".SubID") != 0) {
                                     item.setDurability((short)Variable.GUI_YML.getInt(String.valueOf(temp) + ".SubID"));
                                 }
@@ -477,7 +477,7 @@ public class TrustGui implements InventoryHolder {
                             Player px = TrustGui.this.players.get(c);
                             if (!Variable.GUI_YML.getString("HeadMaterial").toUpperCase().contains("HEAD")
                                 && !Variable.GUI_YML.getString("HeadMaterial").toUpperCase().contains("SKULL")) {
-                                ItemStack item = new ItemStack(Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")));
+                                ItemStack item = new ItemStack(NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")));
                                 ItemMeta i_meta = item.getItemMeta();
                                 i_meta.setDisplayName(String.valueOf(Variable.Lang_YML.getString("TrustGuiPrefix")) + px.getName());
                                 List<String> lores = new ArrayList<>();
@@ -491,7 +491,7 @@ public class TrustGui implements InventoryHolder {
                                 TrustGui.this.MainGui.addItem(new ItemStack[]{item});
                             } else {
                                 try {
-                                    new ItemStack(Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal());
+                                    new ItemStack(NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal());
                                 } catch (Exception e) {
                                     String temp5 = Variable.Lang_YML.getString("PlayerHeadMaterialNotFound");
                                     if (temp5.contains("<Material>")) {
@@ -503,7 +503,7 @@ public class TrustGui implements InventoryHolder {
                                 }
 
                                 ItemStack skull = new ItemStack(
-                                    Material.valueOf(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal()
+                                    NativeItems.material(Variable.GUI_YML.getString("HeadMaterial")), 1, (short)SkullType.PLAYER.ordinal()
                                 );
                                 SkullMeta player_SKULL = (SkullMeta)skull.getItemMeta();
                                 if (Variable.GUI_YML.getBoolean("EnableSkullSkin") && px != null) {

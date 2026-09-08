@@ -1,0 +1,38 @@
+# =====================================================================
+# 默认模板: 拉黑在线玩家(拒绝触碰家园) (原版布局, 由 sh open deny 打开)
+# 动态页(M4b): '#' 占位符 = 一名在线玩家, 引擎按序填满 28 格并自动分页。
+# 说明:
+#   - 直接改本文件, /sh reload 生效。
+#   - 名称/Lore 缺省=原版(语言文件); 点击玩家=拉黑(左键)/解除拉黑(右键)。
+#   - 想改列表项外观/点击命令加 List 段, 示例见 Visit.yml 顶部注释。
+# =====================================================================
+Kind: Deny
+# Title: '&b>>> &dDeny SomeOne Touch You'
+Title: '&b>>> &d取消授权'
+Size: 54
+Layout:
+  - 'PPPPPPPPP'
+  - 'P#######P'
+  - 'P#######P'
+  - 'P#######P'
+  - 'P#######P'
+  - '<PPPXPPP>'
+Buttons:
+  P:
+    Material: 'BLACK_STAINED_GLASS_PANE'
+    CustomName: ''
+  X:
+    Material: 'FEATHER'
+    CustomName: '&8[&a返回&8]'
+    Enchants:
+      - 'POWER,1'
+    LeftInTo: 'sh open manage'
+    KeepOpen: true
+  '<':
+    Material: 'FEATHER'
+    CustomName: '&a<<< 上一页'
+    PageAction: PREV
+  '>':
+    Material: 'FEATHER'
+    CustomName: '&a>>> 下一页'
+    PageAction: NEXT

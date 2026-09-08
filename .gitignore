@@ -32,3 +32,6 @@ Thumbs.db
 
 # Backup
 *BACKUP*
+*.bak
+*.orig
+*.rej

@@ -1,0 +1,162 @@
+# ============================================================
+# UltimateShop 菜单 - 还原 SelfHome 原版 GUI (GUI.yml 中 InMenu: Manage2)
+# 菜单ID/文件名: selfhome-manage2  打开指令: /shop menu selfhome-manage2
+# 对应原界面标题: Manage2Title
+# 按钮图标/名称/Lore/点击指令均取自 GUI.yml 的 Button22-Button32
+# ============================================================
+# title: '&b>>> &dManage Extra Function 2'
+title: '&b>>> &d家园系统-管理2'
+size: 45
+
+layout:
+  - '000000000'
+  - '00A0B0C00'
+  - '00D0E0F00'
+  - '00G0H0J00'
+  - 'K000R0000'
+
+buttons:
+  0:
+    display-item:
+      material: BLACK_STAINED_GLASS_PANE
+      name: ' '
+  # ---- 原 Button22: 锁定天气 ----
+  A:
+    display-item:
+      material: RED_DYE
+      name: '&8[&a锁定天气&8]'
+      lore:
+        - '&d切换状态: &a%SelfHome_LockWeather%'
+        - '&c所需特殊权限:&d<SefHome.LockWeather>'
+    actions:
+      1:
+        type: player_command
+        command: 'sh lockweather'
+      2:
+        type: close
+  # ---- 原 Button23: 锁定时间 ----
+  B:
+    display-item:
+      material: GREEN_DYE
+      name: '&8[&a锁定时间&8]'
+      lore:
+        - '&d切换状态: &a%SelfHome_locktime%'
+        - '&c所需特殊权限:&d<SefHome.LockTime>'
+    actions:
+      1:
+        type: player_command
+        command: 'sh locktime'
+      2:
+        type: close
+  # ---- 原 Button24: 切换为白天 ----
+  C:
+    display-item:
+      material: BROWN_DYE
+      name: '&8[&a切换为白天&8]'
+      lore:
+        - '&c所需特殊权限:&d<SefHome.Day>'
+    actions:
+      1:
+        type: player_command
+        command: 'sh Day'
+      2:
+        type: close
+  # ---- 原 Button25: 切换为黑夜 ----
+  D:
+    display-item:
+      material: BLUE_DYE
+      name: '&8[&a切换为黑夜&8]'
+      lore:
+        - '&c所需特殊权限:&d<SefHome.Night>'
+    actions:
+      1:
+        type: player_command
+        command: 'sh Night'
+      2:
+        type: close
+  # ---- 原 Button26: 切换为雨天 ----
+  E:
+    display-item:
+      material: PURPLE_DYE
+      name: '&8[&a切换为雨天&8]'
+      lore:
+        - '&c所需特殊权限:&d<SefHome.Rain>'
+    actions:
+      1:
+        type: player_command
+        command: 'sh Rain'
+      2:
+        type: close
+  # ---- 原 Button27: 切换为晴天 ----
+  F:
+    display-item:
+      material: CYAN_DYE
+      name: '&8[&a切换为晴天&8]'
+      lore:
+        - '&c所需特殊权限:&d<SefHome.Sun>'
+    actions:
+      1:
+        type: player_command
+        command: 'sh Sun'
+      2:
+        type: close
+  # ---- 原 Button28: 设置边界的中心 ----
+  G:
+    display-item:
+      material: PINK_DYE
+      name: '&8[&a设置边界的中心&8]'
+      lore:
+        - '&c将家园的中心设置为您当前的坐标[边界移动]'
+        - '&c所需特殊权限:&d<SefHome.SetSpawn>'
+    actions:
+      1:
+        type: player_command
+        command: 'sh SetSpawn'
+      2:
+        type: close
+  # ---- 原 Button29: 退出加入的家园 ----
+  H:
+    display-item:
+      material: LIGHT_GRAY_DYE
+      name: '&8[&a退出加入的家园&8]'
+      lore:
+        - '&c你真的要离开家园吗(哭唧唧>_<)'
+    actions:
+      1:
+        type: player_command
+        command: 'sh Quit'
+      2:
+        type: close
+  # ---- 原 Button30: 删除家园 ----
+  J:
+    display-item:
+      material: GRAY_DYE
+      name: '&8[&a删除家园&8]'
+      lore:
+        - '&c你真的要删除家园吗(哭唧唧>_<)'
+        - '&c温馨提示 -> 创建家园后地形无法更改'
+        - '&6您目前的重置家园的次数为: &c%SelfHome_WholeDelete%&b/&c%SelfHome_WholeMaxDelete%'
+    actions:
+      1:
+        type: player_command
+        command: 'sh WholeDelete'
+      2:
+        type: close
+  # ---- 原 Button31: 返回主界面 ----
+  R:
+    display-item:
+      material: FEATHER
+      name: '&8[&a返回&8]'
+    actions:
+      1:
+        type: open_menu
+        menu: selfhome
+  # ---- 原 Button32: 上一页 (返回 Manage) ----
+  K:
+    display-item:
+      material: STRING
+      name: '&8[&a上一页&8]'
+    actions:
+      1:
+        type: open_menu
+        menu: selfhome-manage

@@ -1,0 +1,94 @@
+# ============================================================
+# UltimateShop 菜单 - 还原 SelfHome 原版 GUI (GUI.yml 中 InMenu: Main)
+# 菜单ID/文件名: selfhome  打开指令: /shop menu selfhome
+# 对应原界面标题: MainTitle
+# 按钮图标/名称/Lore/点击指令均取自 GUI.yml 的 Button1-Button5
+# ============================================================
+# title: '&b>>> &dA Lengendary Home'
+title: '&b>>> &d家园系统-主页'
+size: 45
+
+layout:
+  - '0000A0000'
+  - '000000000'
+  - '00B0C0D00'
+  - '000000000'
+  - '00000000X'
+
+buttons:
+  0:
+    display-item:
+      material: BLACK_STAINED_GLASS_PANE
+      name: ' '
+  # ---- 原 Button1: 庄园系统 (返回家园/查询家园) ----
+  A:
+    display-item:
+      material: COMPASS
+      name: '&8[&a庄园系统&8]'
+      lore:
+        - '&e总家园数量:&a%SelfHome_WorldAmount%个'
+        - '&d左键 -> &6返回到家园或您已加入的家园'
+        - '&d右键 -> &6查询在全服内拥有权限的家园'
+    actions:
+      1:
+        type: player_command
+        command: 'sh home'
+        click-type: LEFT
+      2:
+        type: player_command
+        command: 'sh open check'
+        click-type: RIGHT
+  # ---- 原 Button2: 创建家园 (跳转到 Create 菜单) ----
+  B:
+    display-item:
+      material: NETHER_STAR
+      name: '&8[&a创建家园&8]'
+      lore:
+        - '&d左键 -> &6创建独属于你自己的家园'
+    actions:
+      1:
+        type: open_menu
+        menu: selfhome-create
+  # ---- 原 Button3: 管理家园 (跳转到 Manage 菜单) ----
+  C:
+    display-item:
+      material: BOOK
+      name: '&8[&a管理家园&8]'
+      lore:
+        - '&d当前所在世界的状态列表:'
+        - '&a主 人:&e         %SelfHome_World_OwnerName%'
+        - '&e家园管理员:&e   %SelfHome_World_ManagerList%'
+        - '&6家园信任者:&e   %SelfHome_World_TrustList%'
+        - '&c家园黑名单:&e   %SelfHome_World_BlackList%'
+        - '&b家园器械数:&e   %SelfHome_World_Tile%'
+        - '&b家园实体数:&e   %SelfHome_World_Entity%'
+        - '&b家园掉落物:&e   %SelfHome_World_DropItem%'
+        - '&b家园等级数:&e   %SelfHome_World_Level%'
+        - '&b家园PVP状态:&e  %SelfHome_World_PVP%'
+        - '&b家园丢弃状态:&e %SelfHome_World_Drop%'
+        - '&b家园拾取状态:&e %SelfHome_World_Pickup%'
+        - '&b家园边界大小:&e %SelfHome_World_Radius%'
+        - '&b家园访问状态:&e %SelfHome_World_Public%'
+    actions:
+      1:
+        type: open_menu
+        menu: selfhome-manage
+  # ---- 原 Button4: 访问家园 (打开 SelfHome 原版 Visit 列表界面) ----
+  D:
+    display-item:
+      material: BEACON
+      name: '&8[&a访问家园&8]'
+      lore:
+        - '&e加载的家园数量:&a%SelfHome_LoadWorlds%个'
+    actions:
+      1:
+        type: player_command
+        command: 'sh open visit'
+  # ---- 原 Button5: 关闭 ----
+  X:
+    display-item:
+      material: FEATHER
+      name: '&8[&a关闭&8]'
+    actions:
+      1:
+        type: close

@@ -29,7 +29,7 @@ public class MySQL {
     public static String database = Main.JavaPlugin.getConfig().getString("Database");
     public static String username = Main.JavaPlugin.getConfig().getString("Username");
     public static String password = Main.JavaPlugin.getConfig().getString("Password");
-    private static final String CREATE_Users_TABLE = "CREATE TABLE IF NOT EXISTS SelfHomeMain_Users (Name VARCHAR(255),Members VARCHAR(255),OP VARCHAR(255),Denys VARCHAR(255),Public VARCHAR(255),Level VARCHAR(255),pvp VARCHAR(255),pickup VARCHAR(255),dropitem VARCHAR(255),Server VARCHAR(255),locktime VARCHAR(255),lockweather VARCHAR(255),time VARCHAR(255),X VARCHAR(255),Y VARCHAR(255),Z VARCHAR(255),flowers VARCHAR(100),popularity VARCHAR(100),gifts TEXT default null,advertisement VARCHAR(255),icon VARCHAR(255),visittime VARCHAR(255),limitblock varchar(255))";
+    private static final String CREATE_Users_TABLE = "CREATE TABLE IF NOT EXISTS SelfHomeMain_Users (Name VARCHAR(255),Members VARCHAR(255),OP VARCHAR(255),Denys VARCHAR(255),Public VARCHAR(255),Level VARCHAR(255),pvp VARCHAR(255),pickup VARCHAR(255),dropitem VARCHAR(255),Server VARCHAR(255),locktime VARCHAR(255),lockweather VARCHAR(255),time VARCHAR(255),X VARCHAR(255),Y VARCHAR(255),Z VARCHAR(255),flowers VARCHAR(100),popularity VARCHAR(100),gifts TEXT default null,advertisement VARCHAR(255),icon VARCHAR(255),visittime VARCHAR(255),limitblock varchar(255),MobSpawn varchar(255),storm varchar(255),thundering varchar(255))";
     private static final String CREATE_Servers_TABLE = "CREATE TABLE IF NOT EXISTS SelfHomeMain_Servers (Server VarChar(100),Amount double)";
     private static final String Find_the_Lowest_Server = "SELECT * From SelfHomeMain_Servers Order by Amount ASC";
     private static final String Find_the_Highest_Server = "SELECT * From SelfHomeMain_Servers Order by Amount DESC";
@@ -2540,7 +2540,7 @@ public class MySQL {
         ResultSet res = null;
 
         try {
-            ps = con.prepareStatement("INSERT INTO SelfHomeMain_Users VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+            ps = con.prepareStatement("INSERT INTO SelfHomeMain_Users VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
             ps.setString(1, s1);
             ps.setString(2, s2);
             ps.setString(3, s3);
@@ -2564,6 +2564,9 @@ public class MySQL {
             ps.setString(21, s21);
             ps.setString(22, s22);
             ps.setString(23, s23);
+            ps.setString(24, "");
+            ps.setString(25, "");
+            ps.setString(26, "");
             ps.executeUpdate();
         } catch (SQLException e) {
             e.printStackTrace();
@@ -2573,6 +2576,275 @@ public class MySQL {
                     res.close();
                 }
 
+                if (ps != null) {
+                    ps.close();
+                }
+
+                if (con != null) {
+                    con.close();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    // ---- reset / #9: 家园级 doMobSpawning 与 天气状态(雨/雷) 的列迁移与读写 ----
+
+    public static void addMobSpawnColumn() {
+        Connection con = getConnection();
+        PreparedStatement ps = null;
+
+        try {
+            ps = con.prepareStatement("ALTER TABLE SelfHomeMain_Users ADD MobSpawn varchar(255)");
+            ps.executeUpdate();
+        } catch (SQLException e) {
+        } finally {
+            try {
+                if (ps != null) {
+                    ps.close();
+                }
+
+                if (con != null) {
+                    con.close();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    public static void addStormColumn() {
+        Connection con = getConnection();
+        PreparedStatement ps = null;
+
+        try {
+            ps = con.prepareStatement("ALTER TABLE SelfHomeMain_Users ADD storm varchar(255)");
+            ps.executeUpdate();
+        } catch (SQLException e) {
+        } finally {
+            try {
+                if (ps != null) {
+                    ps.close();
+                }
+
+                if (con != null) {
+                    con.close();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    public static void addThunderingColumn() {
+        Connection con = getConnection();
+        PreparedStatement ps = null;
+
+        try {
+            ps = con.prepareStatement("ALTER TABLE SelfHomeMain_Users ADD thundering varchar(255)");
+            ps.executeUpdate();
+        } catch (SQLException e) {
+        } finally {
+            try {
+                if (ps != null) {
+                    ps.close();
+                }
+
+                if (con != null) {
+                    con.close();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    public static String getMobSpawn(String name) {
+        Connection con = getConnection();
+        PreparedStatement ps = null;
+        ResultSet res = null;
+        String result = "";
+
+        try {
+            ps = con.prepareStatement("SELECT MobSpawn FROM SelfHomeMain_Users Where Name = ?");
+            ps.setString(1, name);
+            res = ps.executeQuery();
+
+            while (res.next()) {
+                result = res.getString("MobSpawn");
+                if (result == null) {
+                    result = "";
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (res != null) {
+                    res.close();
+                }
+
+                if (ps != null) {
+                    ps.close();
+                }
+
+                if (con != null) {
+                    con.close();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+
+        return result;
+    }
+
+    public static void setMobSpawn(String name, String value) {
+        Connection con = getConnection();
+        PreparedStatement ps = null;
+
+        try {
+            ps = con.prepareStatement("UPDATE SelfHomeMain_Users Set MobSpawn = ? Where Name = ?");
+            ps.setString(1, value);
+            ps.setString(2, name);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (ps != null) {
+                    ps.close();
+                }
+
+                if (con != null) {
+                    con.close();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    public static String getStorm(String name) {
+        Connection con = getConnection();
+        PreparedStatement ps = null;
+        ResultSet res = null;
+        String result = "";
+
+        try {
+            ps = con.prepareStatement("SELECT storm FROM SelfHomeMain_Users Where Name = ?");
+            ps.setString(1, name);
+            res = ps.executeQuery();
+
+            while (res.next()) {
+                result = res.getString("storm");
+                if (result == null) {
+                    result = "";
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (res != null) {
+                    res.close();
+                }
+
+                if (ps != null) {
+                    ps.close();
+                }
+
+                if (con != null) {
+                    con.close();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+
+        return result;
+    }
+
+    public static void setStorm(String name, String value) {
+        Connection con = getConnection();
+        PreparedStatement ps = null;
+
+        try {
+            ps = con.prepareStatement("UPDATE SelfHomeMain_Users Set storm = ? Where Name = ?");
+            ps.setString(1, value);
+            ps.setString(2, name);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (ps != null) {
+                    ps.close();
+                }
+
+                if (con != null) {
+                    con.close();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    public static String getThundering(String name) {
+        Connection con = getConnection();
+        PreparedStatement ps = null;
+        ResultSet res = null;
+        String result = "";
+
+        try {
+            ps = con.prepareStatement("SELECT thundering FROM SelfHomeMain_Users Where Name = ?");
+            ps.setString(1, name);
+            res = ps.executeQuery();
+
+            while (res.next()) {
+                result = res.getString("thundering");
+                if (result == null) {
+                    result = "";
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (res != null) {
+                    res.close();
+                }
+
+                if (ps != null) {
+                    ps.close();
+                }
+
+                if (con != null) {
+                    con.close();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+
+        return result;
+    }
+
+    public static void setThundering(String name, String value) {
+        Connection con = getConnection();
+        PreparedStatement ps = null;
+
+        try {
+            ps = con.prepareStatement("UPDATE SelfHomeMain_Users Set thundering = ? Where Name = ?");
+            ps.setString(1, value);
+            ps.setString(2, name);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
                 if (ps != null) {
                     ps.close();
                 }
@@ -3099,7 +3371,7 @@ public class MySQL {
 
         try {
             ps = con.prepareStatement(
-                "CREATE TABLE IF NOT EXISTS SelfHomeMain_Users (Name VARCHAR(255),Members VARCHAR(255),OP VARCHAR(255),Denys VARCHAR(255),Public VARCHAR(255),Level VARCHAR(255),pvp VARCHAR(255),pickup VARCHAR(255),dropitem VARCHAR(255),Server VARCHAR(255),locktime VARCHAR(255),lockweather VARCHAR(255),time VARCHAR(255),X VARCHAR(255),Y VARCHAR(255),Z VARCHAR(255),flowers VARCHAR(100),popularity VARCHAR(100),gifts TEXT default null,advertisement VARCHAR(255),icon VARCHAR(255),visittime VARCHAR(255),limitblock varchar(255))"
+                "CREATE TABLE IF NOT EXISTS SelfHomeMain_Users (Name VARCHAR(255),Members VARCHAR(255),OP VARCHAR(255),Denys VARCHAR(255),Public VARCHAR(255),Level VARCHAR(255),pvp VARCHAR(255),pickup VARCHAR(255),dropitem VARCHAR(255),Server VARCHAR(255),locktime VARCHAR(255),lockweather VARCHAR(255),time VARCHAR(255),X VARCHAR(255),Y VARCHAR(255),Z VARCHAR(255),flowers VARCHAR(100),popularity VARCHAR(100),gifts TEXT default null,advertisement VARCHAR(255),icon VARCHAR(255),visittime VARCHAR(255),limitblock varchar(255),MobSpawn varchar(255),storm varchar(255),thundering varchar(255))"
             );
             int ss = ps.executeUpdate();
             if (ss != 0) {

@@ -1,0 +1,59 @@
+# =====================================================================
+# 默认模板: 访问家园列表 (原版布局, 由 sh open visit 打开)
+# 动态页(M4b): '#' 占位符 = 一条家园数据, 引擎按序填满 26 格并自动分页。
+# 说明:
+#   - 直接改本文件, /sh reload 生效。
+#   - 名称/Lore 缺省=原版(语言文件前缀/后缀 + GUI.yml VisitGuiLores + 家园标语)。
+#   - 想整体改列表项外观, 可加 List 段:
+#       List:
+#         Material: 'itemsadder:myitems:icon'   # 不写=各家园图标(支持 IA/CE)
+#         Name: '&a<Name>'
+#         Lores:
+#           - '&7点击传送'
+#         LeftInTo: 'sh v <Name>'               # 不写=原版: 点击传送到该家园
+#         KeepOpen: true
+# =====================================================================
+Kind: Visit
+# Title: '&b>>> &dSelect To Teleport'
+Title: '&b>>> &d选择传送点'
+Size: 54
+Layout:
+  - 'PPPPPPPPP'
+  - 'PNE#####P'
+  - 'P#######P'
+  - 'P#######P'
+  - 'P#######P'
+  - '<PPPXPPP>'
+Buttons:
+  P:
+    Material: 'BLACK_STAINED_GLASS_PANE'
+    CustomName: ''
+  N:
+    Material: 'NETHERRACK'
+    CustomName: '&8[&c公共地狱&8]'
+    Enchants:
+      - 'POWER,1'
+    LeftInTo: 'sh nether'
+    KeepOpen: true
+  E:
+    Material: 'END_STONE'
+    CustomName: '&8[&c公共末地&8]'
+    Enchants:
+      - 'POWER,1'
+    LeftInTo: 'sh end'
+    KeepOpen: true
+  X:
+    Material: 'FEATHER'
+    CustomName: '&8[&a返回&8]'
+    Enchants:
+      - 'POWER,1'
+    LeftInTo: 'sh open main'
+    KeepOpen: true
+  '<':
+    Material: 'FEATHER'
+    CustomName: '&a<<< 上一页'
+    PageAction: PREV
+  '>':
+    Material: 'FEATHER'
+    CustomName: '&a>>> 下一页'
+    PageAction: NEXT

@@ -70,6 +70,19 @@ public class API extends PlaceholderExpansion {
         Variable.cache = cache;
     }
 
+    /** 是否为目标家园名后缀变量(如 World_Flower_<Name> 等), 其解析与"查看者是谁"无关 */
+    private static boolean isSuffixHomeVariable(String check) {
+        return check != null && (check.startsWith("World_Name_")
+            || check.startsWith("World_Popularity_")
+            || check.startsWith("World_Calc_")
+            || check.startsWith("World_Flower_")
+            || check.startsWith("World_TrustList_")
+            || check.startsWith("World_ManageList_")
+            || check.startsWith("World_BlackList_")
+            || check.startsWith("World_Level_")
+            || check.startsWith("World_Type_"));
+    }
+
     public String onRequest(OfflinePlayer player, String check) {
         String result_check = null;
         if (player == null) {
@@ -204,6 +217,12 @@ public class API extends PlaceholderExpansion {
                 }
             }
         } else {
+            // 修复(M4b 模板菜单): 新版菜单以"打开者"为上下文调用 PlaceholderAPI(player 非空),
+            // 而带 "_家园名" 后缀的目标家园变量(如 World_Flower_<Name>)只在 player==null 分支解析,
+            // 导致 Visit 列表 Lore 中此类占位符取不到值。该类变量与查看者无关, 这里复用到 null 分支解析。
+            if (isSuffixHomeVariable(check)) {
+                return onRequest(null, check);
+            }
             String cache = getCache(player.getPlayer().getName(), check);
             if (cache != null) {
                 return cache;
@@ -967,7 +986,7 @@ public class API extends PlaceholderExpansion {
                         }
 
                         if (Variable.bungee) {
-                            if (Main.JavaPlugin.getConfig().getInt("MaxLevel") != Integer.valueOf(MySQL.getLevel(player.getPlayer().getName()))) {
+                            if (Util.getPlayerMaxLevel(player.getPlayer()) != Integer.valueOf(MySQL.getLevel(player.getPlayer().getName()))) {
                                 result_check = String.valueOf(
                                     Main.JavaPlugin
                                         .getConfig()
@@ -980,7 +999,7 @@ public class API extends PlaceholderExpansion {
                         } else {
                             File f = new File(Variable.Tempf, String.valueOf(player.getPlayer().getName()) + ".yml");
                             YamlConfiguration yml = YamlConfiguration.loadConfiguration(f);
-                            if (Main.JavaPlugin.getConfig().getInt("MaxLevel") != yml.getInt("Level")) {
+                            if (Util.getPlayerMaxLevel(player.getPlayer()) != yml.getInt("Level")) {
                                 result_check = String.valueOf(Main.JavaPlugin.getConfig().getDoubleList("MoneyNeed").get(yml.getInt("Level") - 1));
                             } else {
                                 result_check = Variable.Lang_YML.getString("PlaceHolders.HasAlreadyReachLevelMax");
@@ -994,7 +1013,7 @@ public class API extends PlaceholderExpansion {
                         }
 
                         if (Variable.bungee) {
-                            if (Main.JavaPlugin.getConfig().getInt("MaxLevel") != Integer.valueOf(MySQL.getLevel(player.getPlayer().getName()))) {
+                            if (Util.getPlayerMaxLevel(player.getPlayer()) != Integer.valueOf(MySQL.getLevel(player.getPlayer().getName()))) {
                                 result_check = String.valueOf(
                                     Main.JavaPlugin
                                         .getConfig()
@@ -1007,7 +1026,7 @@ public class API extends PlaceholderExpansion {
                         } else {
                             File f = new File(Variable.Tempf, String.valueOf(player.getPlayer().getName()) + ".yml");
                             YamlConfiguration yml = YamlConfiguration.loadConfiguration(f);
-                            if (Main.JavaPlugin.getConfig().getInt("MaxLevel") != yml.getInt("Level")) {
+                            if (Util.getPlayerMaxLevel(player.getPlayer()) != yml.getInt("Level")) {
                                 result_check = String.valueOf(Main.JavaPlugin.getConfig().getDoubleList("PointsNeed").get(yml.getInt("Level") - 1));
                             } else {
                                 result_check = Variable.Lang_YML.getString("PlaceHolders.HasAlreadyReachLevelMax");
@@ -1021,7 +1040,7 @@ public class API extends PlaceholderExpansion {
                         }
 
                         if (Variable.bungee) {
-                            if (Main.JavaPlugin.getConfig().getInt("MaxLevel") != Integer.valueOf(MySQL.getLevel(player.getPlayer().getName()))) {
+                            if (Util.getPlayerMaxLevel(player.getPlayer()) != Integer.valueOf(MySQL.getLevel(player.getPlayer().getName()))) {
                                 result_check = String.valueOf(
                                     ((String)Main.JavaPlugin
                                             .getConfig()
@@ -1035,7 +1054,7 @@ public class API extends PlaceholderExpansion {
                         } else {
                             File f = new File(Variable.Tempf, String.valueOf(player.getPlayer().getName()) + ".yml");
                             YamlConfiguration yml = YamlConfiguration.loadConfiguration(f);
-                            if (Main.JavaPlugin.getConfig().getInt("MaxLevel") != yml.getInt("Level")) {
+                            if (Util.getPlayerMaxLevel(player.getPlayer()) != yml.getInt("Level")) {
                                 result_check = String.valueOf(
                                     ((String)Main.JavaPlugin.getConfig().getStringList("ItemsNeed").get(yml.getInt("Level") - 1)).split(",")[0]
                                 );
@@ -1051,7 +1070,7 @@ public class API extends PlaceholderExpansion {
                         }
 
                         if (Variable.bungee) {
-                            if (Main.JavaPlugin.getConfig().getInt("MaxLevel") != Integer.valueOf(MySQL.getLevel(player.getPlayer().getName()))) {
+                            if (Util.getPlayerMaxLevel(player.getPlayer()) != Integer.valueOf(MySQL.getLevel(player.getPlayer().getName()))) {
                                 result_check = String.valueOf(
                                     ((String)Main.JavaPlugin
                                             .getConfig()
@@ -1065,7 +1084,7 @@ public class API extends PlaceholderExpansion {
                         } else {
                             File f = new File(Variable.Tempf, String.valueOf(player.getPlayer().getName()) + ".yml");
                             YamlConfiguration yml = YamlConfiguration.loadConfiguration(f);
-                            if (Main.JavaPlugin.getConfig().getInt("MaxLevel") != yml.getInt("Level")) {
+                            if (Util.getPlayerMaxLevel(player.getPlayer()) != yml.getInt("Level")) {
                                 result_check = String.valueOf(
                                     ((String)Main.JavaPlugin.getConfig().getStringList("ItemsChineseName").get(yml.getInt("Level") - 1)).split(",")[0]
                                 );
@@ -1081,7 +1100,7 @@ public class API extends PlaceholderExpansion {
                         }
 
                         if (Variable.bungee) {
-                            if (Main.JavaPlugin.getConfig().getInt("MaxLevel") != Integer.valueOf(MySQL.getLevel(player.getPlayer().getName()))) {
+                            if (Util.getPlayerMaxLevel(player.getPlayer()) != Integer.valueOf(MySQL.getLevel(player.getPlayer().getName()))) {
                                 result_check = String.valueOf(
                                     ((String)Main.JavaPlugin
                                             .getConfig()
@@ -1095,7 +1114,7 @@ public class API extends PlaceholderExpansion {
                         } else {
                             File f = new File(Variable.Tempf, String.valueOf(player.getPlayer().getName()) + ".yml");
                             YamlConfiguration yml = YamlConfiguration.loadConfiguration(f);
-                            if (Main.JavaPlugin.getConfig().getInt("MaxLevel") != yml.getInt("Level")) {
+                            if (Util.getPlayerMaxLevel(player.getPlayer()) != yml.getInt("Level")) {
                                 result_check = String.valueOf(
                                     ((String)Main.JavaPlugin.getConfig().getStringList("ItemsNeed").get(yml.getInt("Level") - 1)).split(",")[1]
                                 );
@@ -1126,7 +1145,7 @@ public class API extends PlaceholderExpansion {
                     }
 
                     if (check.equalsIgnoreCase("MaxLevel")) {
-                        result_check = String.valueOf(Main.JavaPlugin.getConfig().getInt("MaxLevel"));
+                        result_check = String.valueOf(Util.getPlayerMaxLevel(player.getPlayer()));
                     }
 
                     if (check.equalsIgnoreCase("MaxDelete")) {

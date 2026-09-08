@@ -97,6 +97,209 @@ public class CommandListener implements CommandExecutor, TabExecutor {
         return templateSpawn;
     }
 
+    // ===== #1 家园重置(reset): 重建世界(清建筑), 保留元数据/成员/刷怪与天气时间设定 =====
+
+    private String resetHomeType() {
+        String type = Main.JavaPlugin.getConfig().getString("NormalType");
+        if (type == null || type.isEmpty()) {
+            type = "1";
+        }
+
+        return type;
+    }
+
+    private int getStoredHomeLevel(String ownerName) {
+        if (Variable.bungee) {
+            String lv = MySQL.getLevel(ownerName);
+            if (lv == null || lv.isEmpty()) {
+                return 1;
+            }
+
+            try {
+                return Integer.valueOf(lv);
+            } catch (NumberFormatException e) {
+                return 1;
+            }
+        }
+
+        File f2 = new File(Variable.Tempf, String.valueOf(ownerName) + ".yml");
+        if (!f2.exists()) {
+            return 1;
+        }
+
+        return YamlConfiguration.loadConfiguration(f2).getInt("Level", 1);
+    }
+
+    private boolean isHomeTimeLocked(String ownerName) {
+        if (Variable.bungee) {
+            String locked = MySQL.getlocktime(ownerName);
+            return locked != null && locked.equalsIgnoreCase("true");
+        }
+
+        File f2 = new File(Variable.Tempf, String.valueOf(ownerName) + ".yml");
+        return f2.exists() && YamlConfiguration.loadConfiguration(f2).getBoolean("locktime", false);
+    }
+
+    private long getStoredHomeTime(String ownerName, boolean locked) {
+        if (!locked) {
+            return 0L;
+        }
+
+        if (Variable.bungee) {
+            String t = MySQL.gettime(ownerName);
+            if (t == null || t.isEmpty()) {
+                return 0L;
+            }
+
+            try {
+                return Long.valueOf(t);
+            } catch (NumberFormatException e) {
+                return 0L;
+            }
+        }
+
+        File f2 = new File(Variable.Tempf, String.valueOf(ownerName) + ".yml");
+        if (!f2.exists()) {
+            return 0L;
+        }
+
+        return YamlConfiguration.loadConfiguration(f2).getLong("time", 0L);
+    }
+
+    private World createHomeWorldForReset(String ownerName, String v) {
+        String worldName = Variable.world_prefix + ownerName;
+        if (!Util.deleteHomeWorldFolderSync(ownerName)) {
+            return null;
+        }
+
+        if (v.equalsIgnoreCase("1") || v.equalsIgnoreCase("2")) {
+            WorldCreator creator = new WorldCreator(worldName);
+            long seed = Main.JavaPlugin.getConfig().getLong("Seed");
+            if (seed != 0L) {
+                creator.seed(seed);
+            }
+
+            if (Main.JavaPlugin.getConfig().getBoolean("generateStructures")) {
+                creator.generateStructures(true);
+            } else {
+                creator.generateStructures(false);
+            }
+
+            creator.type(v.equalsIgnoreCase("1") ? WorldType.NORMAL : WorldType.FLAT);
+            Variable.create_list_home.add(worldName);
+            return Bukkit.createWorld(creator);
+        }
+
+        String oldDir = String.valueOf(Variable.worldFinal) + v;
+        if (!new File(oldDir).exists()) {
+            return null;
+        }
+
+        Util.copyDir(oldDir, Util.getHomeWorldTargetFolder(ownerName).getAbsolutePath());
+        WorldCreator creator = new WorldCreator(worldName);
+        if (Main.JavaPlugin.getConfig().getBoolean("generateStructures")) {
+            creator.generateStructures(true);
+        } else {
+            creator.generateStructures(false);
+        }
+
+        Variable.create_list_home.add(worldName);
+        return Bukkit.createWorld(creator);
+    }
+
+    private void doHomeReset(final CommandSender sender, final String ownerName) {
+        final String homeWorldName = Variable.world_prefix + ownerName;
+        final World oldWorld = Bukkit.getWorld(homeWorldName);
+        if (oldWorld == null) {
+            sender.sendMessage(Variable.Lang_YML.getString("ResetHomeNotOnThisServer"));
+            return;
+        }
+
+        // 1. 世界状态快照(MobSpawn 当前生效值 / 天气雨雷) -> 元数据(yml 或 MySQL)
+        Util.setHomeMobSpawn(ownerName, Boolean.valueOf(oldWorld.getGameRuleValue("doMobSpawning")));
+        Util.snapshotHomeWeather(ownerName, oldWorld);
+
+        // 2. 家内玩家传送回全局出生点
+        World spawnWorld = Bukkit.getWorld(Main.JavaPlugin.getConfig().getString("Spawn"));
+        for (Player p6 : oldWorld.getPlayers()) {
+            if (spawnWorld != null) {
+                p6.teleport(spawnWorld.getSpawnLocation());
+            }
+
+            p6.sendMessage(Variable.Lang_YML.getString("ResetKickedOut"));
+        }
+
+        // 3. 卸载世界并移除 Multiverse 登记
+        Bukkit.unloadWorld(homeWorldName, true);
+        if (Variable.hook_multiverseCore) {
+            try {
+                WorldManager mv_m = MultiverseCoreApi.get().getWorldManager();
+                mv_m.removeWorld(homeWorldName);
+            } catch (Throwable t) {
+                t.printStackTrace();
+            }
+        }
+
+        // 4. 等待旧文件夹删除完成后重建同名世界(回调内为主线程, 可安全创建)
+        Util.scheduleDeleteHomeWorld(ownerName, oldWorld, new Runnable() {
+            public void run() {
+                if (Bukkit.getWorld(homeWorldName) != null) {
+                    return;
+                }
+
+                World created = createHomeWorldForReset(ownerName, resetHomeType());
+                if (created == null) {
+                    Variable.create_list_home.remove(homeWorldName);
+                    sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
+                    sender.sendMessage(Variable.Lang_YML.getString("ResetFail"));
+                    sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
+                    return;
+                }
+
+                applyHomeResetPostConfig(sender, ownerName, created);
+            }
+        });
+    }
+
+    private void applyHomeResetPostConfig(final CommandSender sender, final String ownerName, final World world) {
+        Location homeSpawn = configureTemplateSpawn(resetHomeType(), world);
+        if (Variable.hook_multiverseCore) {
+            try {
+                configureMultiverseWorld(world.getName());
+            } catch (Throwable t) {
+                t.printStackTrace();
+            }
+        }
+
+        // gamerule 与 config 一致(keepInventory / mobGriefing / doFireTick)
+        world.setGameRuleValue("keepInventory", Main.JavaPlugin.getConfig().getBoolean("KeepInventory") ? "true" : "false");
+        world.setGameRuleValue("mobGriefing", Main.JavaPlugin.getConfig().getBoolean("mobGriefing") ? "true" : "false");
+        world.setGameRuleValue("doFireTick", Main.JavaPlugin.getConfig().getBoolean("doFireTick") ? "true" : "false");
+
+        // doMobSpawning: 优先使用家园保存值(快照时已写入), 否则回退 config
+        Util.applyHomeMobSpawn(world, ownerName);
+
+        // 天气快照重放(保留 reset 前的雨/雷状态)
+        Util.applyHomeWeather(world, ownerName);
+
+        // 时间锁保留(locktime/time)
+        if (isHomeTimeLocked(ownerName)) {
+            world.setTime(getStoredHomeTime(ownerName, true));
+        }
+
+        // 等级不丢; 物理边界由进家逻辑(BorderSwitch)按等级自动恢复, 此处无需重复设置
+
+        Variable.create_list_home.remove(world.getName());
+        sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
+        sender.sendMessage(Variable.Lang_YML.getString("ResetSuccess"));
+        sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
+
+        Player ownerP = Bukkit.getPlayerExact(ownerName);
+        if (ownerP != null && ownerP.isOnline()) {
+            ownerP.teleport(world.getSpawnLocation());
+        }
+    }
+
     private void configureMultiverseWorld(String worldName) {
         World world = Bukkit.getWorld(worldName);
         if (world == null) {
@@ -508,6 +711,10 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                     return false;
                 }
 
+                if (com.GUI.template.TemplateGuiManager.tryOpenCommand(p, args)) {
+                    return false;
+                }
+
                 if (args.length == 1 && (args[0].equalsIgnoreCase("Open") || args[0].equalsIgnoreCase("Menu"))) {
                     MainGui gui = new MainGui(p);
                     p.openInventory(gui.getInventory());
@@ -765,16 +972,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                 }
             }
 
-            File newf;
-            if (Variable.world_prefix.equalsIgnoreCase("")) {
-                if (Bukkit.getVersion().toString().toUpperCase().contains("ARCLIGHT")) {
-                    newf = new File(Variable.single_server_gen + Variable.world_prefix + Variable.file_loc_prefix + args[2]);
-                } else {
-                    newf = new File(Variable.single_server_gen + "world" + Variable.file_loc_prefix + args[2]);
-                }
-            } else {
-                newf = new File(Variable.single_server_gen + Variable.world_prefix + Variable.file_loc_prefix + args[2]);
-            }
+            File newf = Util.getHomeWorldTargetFolder(args[2]);
 
             if (!newf.exists() && !newf.isDirectory() && !args[2].equalsIgnoreCase("world")) {
                 sender.sendMessage(Variable.Lang_YML.getString("WorldIsNotExist"));
@@ -803,16 +1001,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                 }
             }
 
-            File newf;
-            if (Variable.world_prefix.equalsIgnoreCase("")) {
-                if (Bukkit.getVersion().toString().toUpperCase().contains("ARCLIGHT")) {
-                    newf = new File(Variable.single_server_gen + Variable.world_prefix + Variable.file_loc_prefix + args[2]);
-                } else {
-                    newf = new File(Variable.single_server_gen + "world" + Variable.file_loc_prefix + args[2]);
-                }
-            } else {
-                newf = new File(Variable.single_server_gen + Variable.world_prefix + Variable.file_loc_prefix + args[2]);
-            }
+            File newf = Util.getHomeWorldTargetFolder(args[2]);
 
             if (!newf.exists() && !newf.isDirectory() && !args[2].equalsIgnoreCase("world")) {
                 sender.sendMessage(Variable.Lang_YML.getString("WorldIsNotExist"));
@@ -894,6 +1083,24 @@ public class CommandListener implements CommandExecutor, TabExecutor {
 
             /* excluded FirstBorderShaped */
             sender.sendMessage(Variable.Lang_YML.getString("AdminSetLevelSuccess"));
+            return false;
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("reset")) {
+            if (sender instanceof Player) {
+                Player temp = (Player)sender;
+                if (!temp.isOp()) {
+                    sender.sendMessage(Variable.Lang_YML.getString("PlayerIsNotOperator"));
+                    return false;
+                }
+            }
+
+            if (!Util.CheckIsHome(args[2])) {
+                sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
+                sender.sendMessage(Variable.Lang_YML.getString("NowIsNotHome"));
+                sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
+                return false;
+            }
+
+            doHomeReset(sender, args[2]);
             return false;
         } else if (args.length == 2 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("export")) {
             if (sender instanceof Player) {
@@ -1077,16 +1284,8 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                         oldf = new File(Variable.single_server_gen + "PlayerWorldsPro" + Variable.file_loc_prefix);
                     }
 
-                    File newf;
-                    if (Variable.world_prefix.equalsIgnoreCase("")) {
-                        if (Bukkit.getVersion().toString().toUpperCase().contains("ARCLIGHT")) {
-                            newf = new File(Variable.single_server_gen + Variable.world_prefix);
-                        } else {
-                            newf = new File(Variable.single_server_gen + "world" + Variable.file_loc_prefix);
-                        }
-                    } else {
-                        newf = new File(Variable.single_server_gen + Variable.world_prefix);
-                    }
+                    File targetDir = Util.getHomeWorldTargetFolder(name);
+                    File newf = targetDir.getParentFile();
 
                     File oldFile = new File(String.valueOf(oldf.getPath().toString()) + Variable.file_loc_prefix + prefix + uuid);
                     System.out.println(oldFile.getPath());
@@ -1136,18 +1335,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                 e.printStackTrace();
             }
 
-            Object f;
-            if (Variable.world_prefix.equalsIgnoreCase("")) {
-                if (!Bukkit.getVersion().toString().toUpperCase().contains("ARCLIGHT") && !Bukkit.getVersion().toString().contains("1.20.1")) {
-                    f = new File(Variable.single_server_gen + "world" + Variable.file_loc_prefix + args[1]);
-                } else {
-                    f = new File(Variable.single_server_gen + Variable.world_prefix + args[1]);
-                }
-            } else {
-                f = new File(Variable.single_server_gen + Variable.world_prefix + args[1]);
-            }
-
-            Util.deleteFile((File)f);
+            Util.scheduleDeleteHomeWorld(args[1], world);
             sender.sendMessage(Variable.Lang_YML.getString("WorldHasBeenDeleted"));
             if (Variable.bungee) {
                 MySQL.removePlayer(args[1]);
@@ -1370,6 +1558,12 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                         creator.type(WorldType.NORMAL);
                         creator = creator.type(WorldType.NORMAL);
                         Variable.create_list_home.add(Variable.world_prefix + args[2]);
+                        if (Bukkit.getWorld(Variable.world_prefix + args[2]) == null) {
+                            if (!Util.deleteHomeWorldFolderSync(args[2])) {
+                                sender.sendMessage("§8[§6SelfHomeMain§8] §c旧的家园存档未能删除,请重启服务器后再试一次");
+                                return false;
+                            }
+                        }
                         Bukkit.createWorld(creator);
                     } else if (v.equalsIgnoreCase("2")) {
                         WorldCreator creator = null;
@@ -1383,6 +1577,12 @@ public class CommandListener implements CommandExecutor, TabExecutor {
 
                         creator = creator.type(WorldType.FLAT);
                         Variable.create_list_home.add(Variable.world_prefix + args[2]);
+                        if (Bukkit.getWorld(Variable.world_prefix + args[2]) == null) {
+                            if (!Util.deleteHomeWorldFolderSync(args[2])) {
+                                sender.sendMessage("§8[§6SelfHomeMain§8] §c旧的家园存档未能删除,请重启服务器后再试一次");
+                                return false;
+                            }
+                        }
                         Bukkit.createWorld(creator);
                     } else {
                         if (v.equalsIgnoreCase("random")) {
@@ -1393,16 +1593,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                         }
 
                         String oldDir = String.valueOf(Variable.worldFinal) + v;
-                        String newDir = "";
-                        if (Variable.world_prefix.equalsIgnoreCase("")) {
-                            if (!Bukkit.getVersion().toString().toUpperCase().contains("ARCLIGHT") && !Bukkit.getVersion().toString().contains("1.20.1")) {
-                                newDir = Variable.single_server_gen + "world" + Variable.file_loc_prefix + args[2];
-                            } else {
-                                newDir = Variable.single_server_gen + Variable.world_prefix + args[2];
-                            }
-                        } else {
-                            newDir = Variable.single_server_gen + Variable.world_prefix + args[2];
-                        }
+                        String newDir = Util.getHomeWorldTargetFolder(args[2]).getAbsolutePath();
 
                         File exist_file = new File(oldDir);
                         if (!exist_file.exists()) {
@@ -1593,6 +1784,10 @@ public class CommandListener implements CommandExecutor, TabExecutor {
             final Player p = (Player)sender;
             if (Util.CheckIllegalName(p)) {
                 sender.sendMessage(Variable.Lang_YML.getString("PlayerHasIllegalName"));
+                return false;
+            }
+
+            if (com.GUI.template.TemplateGuiManager.tryOpenCommand(p, args)) {
                 return false;
             }
 
@@ -2015,7 +2210,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                                 File f = new File(Variable.Tempf, String.valueOf(p.getWorld().getName().replace(Variable.world_prefix, "")) + ".yml");
                                 if (Variable.bungee) {
                                     Integer Now = Integer.valueOf(MySQL.getLevel(p.getWorld().getName().replace(Variable.world_prefix, "")));
-                                    if (Now >= Main.JavaPlugin.getConfig().getInt("MaxLevel")) {
+                                    if (Now >= Util.getPlayerMaxLevel(p)) {
                                         String temp = Variable.Lang_YML.getString("ReachMaxLevel");
                                         if (temp.contains("<Level>")) {
                                             temp = temp.replace("<Level>", String.valueOf(Now));
@@ -2137,7 +2332,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                                 } else {
                                     YamlConfiguration yamlConfiguration = YamlConfiguration.loadConfiguration(f);
                                     Integer Now = yamlConfiguration.getInt("Level");
-                                    if (Now >= Main.JavaPlugin.getConfig().getInt("MaxLevel")) {
+                                    if (Now >= Util.getPlayerMaxLevel(p)) {
                                         String temp = Variable.Lang_YML.getString("ReachMaxLevel");
                                         if (temp.contains("<Level>")) {
                                             temp = temp.replace("<Level>", String.valueOf(yamlConfiguration.getInt("Level")));
@@ -2634,27 +2829,104 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                                     mv_m.removeWorld(Variable.world_prefix + p.getName());
                                 }
 
-                                (new BukkitRunnable() {
-                                        public void run() {
-                                            if (Variable.world_prefix.equalsIgnoreCase("")) {
-                                                if (!Bukkit.getVersion().toString().toUpperCase().contains("ARCLIGHT")
-                                                    && !Bukkit.getVersion().toString().contains("1.20.1")) {
-                                                    File f = new File(Variable.single_server_gen + "world" + Variable.file_loc_prefix + p.getName());
-                                                    Util.deleteFile(f);
-                                                } else {
-                                                    File f = new File(Variable.single_server_gen + Variable.world_prefix + p.getName());
-                                                    Util.deleteFile(f);
-                                                }
-                                            } else {
-                                                File f = new File(Variable.single_server_gen + Variable.world_prefix + p.getName());
-                                                Util.deleteFile(f);
-                                            }
-                                        }
-                                    })
-                                    .runTaskLater(Main.JavaPlugin, 5L);
+                                Util.scheduleDeleteHomeWorld(p.getName(), world);
                                 return false;
                             }
                         }
+                    } else if (args.length == 1 && args[0].equalsIgnoreCase("reset")) {
+                        if (!Main.JavaPlugin.getConfig().getBoolean("Permission.CommandUser")
+                            && !p.hasPermission("SelfHome.Reset")
+                            && !p.hasPermission("SelfHome.command.user")) {
+                            String tip = Variable.Lang_YML.getString("NoPermissionCheck");
+                            if (tip.contains("<Permission>")) {
+                                tip = tip.replace("<Permission>", "SelfHome.Reset");
+                            }
+
+                            p.sendMessage(tip);
+                            return false;
+                        }
+
+                        if (!Util.CheckIsHome(p.getWorld().getName().replace(Variable.world_prefix, ""))) {
+                            p.sendMessage(Variable.Lang_YML.getString("NowIsNotHome"));
+                            return false;
+                        }
+
+                        if (!p.getWorld().getName().replace(Variable.world_prefix, "").equalsIgnoreCase(p.getName())) {
+                            p.sendMessage(Variable.Lang_YML.getString("ResetNotIsMyHome"));
+                            return false;
+                        }
+
+                        boolean reset_confirm = false;
+
+                        for (int d = 0; d < Variable.waitResetconfirm.size(); d++) {
+                            if (Variable.waitResetconfirm.get(d).equalsIgnoreCase(p.getName())) {
+                                reset_confirm = true;
+                            }
+                        }
+
+                        if (!reset_confirm && Main.JavaPlugin.getConfig().getBoolean("EnableConfirmReset", true)) {
+                            if (Variable.has_no_click_message) {
+                                p.sendMessage(Variable.Lang_YML.getString("ConfirmReset"));
+                            } else {
+                                TextComponent Click_Message = new TextComponent(Variable.Lang_YML.getString("ConfirmReset"));
+                                Click_Message.setClickEvent(new ClickEvent(Action.RUN_COMMAND, "/sh reset"));
+                                p.spigot().sendMessage(Click_Message);
+                            }
+
+                            Variable.waitResetconfirm.add(p.getName());
+                            (new BukkitRunnable() {
+                                public void run() {
+                                    Variable.waitResetconfirm.remove(p.getName());
+                                }
+                            }).runTaskLater(Main.JavaPlugin, 100L);
+                            return false;
+                        } else {
+                            Variable.waitResetconfirm.remove(p.getName());
+
+                            if (Variable.Resetcooldown.contains(p.getName())) {
+                                p.sendMessage(Variable.Lang_YML.getString("IsResetCooldown"));
+                                return false;
+                            }
+
+                            double resetCost = Main.JavaPlugin.getConfig().getDouble("ResetCostMoney");
+                            if (resetCost > 0.0 && !p.hasPermission("SelfHome.Reset.Free")) {
+                                if (Variable.econ == null || Variable.econ.getBalance(p) < resetCost) {
+                                    String tempMoney = Variable.Lang_YML.getString("NotEnoughMoneyReset");
+                                    if (tempMoney.contains("<NeedMoney>")) {
+                                        tempMoney = tempMoney.replace("<NeedMoney>", String.valueOf(resetCost));
+                                    }
+
+                                    p.sendMessage(tempMoney);
+                                    return false;
+                                }
+                            }
+
+                            Variable.Resetcooldown.add(p.getName());
+                            long resetCooldownSec = Main.JavaPlugin.getConfig().getInt("ResetCooldown");
+                            if (resetCooldownSec <= 0L) {
+                                resetCooldownSec = 300L;
+                            }
+
+                            (new BukkitRunnable() {
+                                public void run() {
+                                    if (Variable.Resetcooldown.contains(p.getName())) {
+                                        Variable.Resetcooldown.remove(p.getName());
+                                        String temp = Variable.Lang_YML.getString("ResetCooldownEnd");
+                                        sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
+                                        sender.sendMessage(temp);
+                                        sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
+                                    }
+                                }
+                            }).runTaskLater(Main.JavaPlugin, resetCooldownSec * 20L);
+
+                            if (resetCost > 0.0 && !p.hasPermission("SelfHome.Reset.Free")) {
+                                Variable.econ.withdrawPlayer(p, resetCost);
+                            }
+
+                            doHomeReset(sender, p.getName());
+                        }
+
+                        return false;
                     } else if (args.length == 3 && args[0].equalsIgnoreCase("gift") && args[1].equalsIgnoreCase("send") && args[2].equalsIgnoreCase("all")) {
                         if (sender instanceof Player) {
                             Player temp = (Player)sender;
@@ -3635,6 +3907,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                                     World world = p.getWorld();
                                     if (world.getGameRuleValue("doMobSpawning").equalsIgnoreCase("false")) {
                                         world.setGameRuleValue("doMobSpawning", "true");
+                                        Util.setHomeMobSpawn(world.getName().replace(Variable.world_prefix, ""), true);
                                         if (Variable.hook_multiverseCore) {
                                             WorldManager mv_m = MultiverseCoreApi.get().getWorldManager();
                                             MultiverseWorld mv = mv_m.getWorld(p.getLocation().getWorld().getName()).getOrNull();
@@ -3656,6 +3929,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                                         sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
                                     } else if (world.getGameRuleValue("doMobSpawning").equalsIgnoreCase("true")) {
                                         world.setGameRuleValue("doMobSpawning", "false");
+                                        Util.setHomeMobSpawn(world.getName().replace(Variable.world_prefix, ""), false);
                                         if (Main.JavaPlugin.getConfig().getString("Difficulty").equalsIgnoreCase("Easy")) {
                                             world.setDifficulty(Difficulty.EASY);
                                             if (Variable.hook_multiverseCore) {
@@ -5029,6 +5303,12 @@ public class CommandListener implements CommandExecutor, TabExecutor {
 
                                                             creator.type(WorldType.NORMAL);
                                                             Variable.create_list_home.add(Variable.world_prefix + p.getName());
+                                                            if (Bukkit.getWorld(Variable.world_prefix + p.getName()) == null) {
+                                                                if (!Util.deleteHomeWorldFolderSync(p.getName())) {
+                                                                    sender.sendMessage("§8[§6SelfHomeMain§8] §c旧的家园存档未能删除,请重启服务器后再试一次");
+                                                                    return false;
+                                                                }
+                                                            }
                                                             World var793 = Bukkit.createWorld(creator);
                                                         } else if (v.equalsIgnoreCase("2")) {
                                                             WorldCreator creator = null;
@@ -5045,6 +5325,12 @@ public class CommandListener implements CommandExecutor, TabExecutor {
 
                                                             creator.type(WorldType.FLAT);
                                                             Variable.create_list_home.add(Variable.world_prefix + p.getName());
+                                                            if (Bukkit.getWorld(Variable.world_prefix + p.getName()) == null) {
+                                                                if (!Util.deleteHomeWorldFolderSync(p.getName())) {
+                                                                    sender.sendMessage("§8[§6SelfHomeMain§8] §c旧的家园存档未能删除,请重启服务器后再试一次");
+                                                                    return false;
+                                                                }
+                                                            }
                                                             World var794 = Bukkit.createWorld(creator);
                                                         } else {
                                                             if (v.equalsIgnoreCase("random")) {
@@ -5069,19 +5355,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                                                             }
 
                                                             String oldDir = String.valueOf(Variable.worldFinal) + v;
-                                                            File newf;
-                                                            if (Variable.world_prefix.equalsIgnoreCase("")) {
-                                                                if (!Bukkit.getVersion().toString().toUpperCase().contains("ARCLIGHT")
-                                                                    && !Bukkit.getVersion().toString().contains("1.20.1")) {
-                                                                    newf = new File(Variable.single_server_gen + "world" + Variable.file_loc_prefix);
-                                                                } else {
-                                                                    newf = new File(Variable.single_server_gen + Variable.world_prefix);
-                                                                }
-                                                            } else {
-                                                                newf = new File(Variable.single_server_gen + Variable.world_prefix);
-                                                            }
-
-                                                            String newDir = String.valueOf(newf.getPath().toString()) + Variable.file_loc_prefix + p.getName();
+                                                            String newDir = Util.getHomeWorldTargetFolder(p.getName()).getAbsolutePath();
                                                             File exist_file = new File(oldDir);
                                                             if (!exist_file.exists()) {
                                                                 String temp = Variable.Lang_YML.getString("WorldFileNotExist");
@@ -5139,14 +5413,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                                                         }
 
                                                         if (Variable.bungee) {
-                                                            int set_level = 1;
-
-                                                            for (int i = Main.JavaPlugin.getConfig().getInt("MaxLevel"); i > 0; i--) {
-                                                                if (p.hasPermission("SelfHome.Level." + i) && !p.isOp()) {
-                                                                    set_level = i;
-                                                                    break;
-                                                                }
-                                                            }
+                                                            int set_level = Util.getHomeStartLevel(p);
 
                                                             MySQL.insertvalue(
                                                                 p.getName(),
@@ -5241,14 +5508,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                                                             yamlConfiguration1.set("locktime", false);
                                                             yamlConfiguration1.set("time", 0);
                                                             yamlConfiguration1.set("lockweather", false);
-                                                            int set_level = 1;
-
-                                                            for (int i = Main.JavaPlugin.getConfig().getInt("MaxLevel"); i > 0; i--) {
-                                                                if (p.hasPermission("SelfHome.Level." + i) && !p.isOp()) {
-                                                                    set_level = i;
-                                                                    break;
-                                                                }
-                                                            }
+                                                            int set_level = Util.getHomeStartLevel(p);
 
                                                             yamlConfiguration1.set("Level", set_level);
                                                             yamlConfiguration1.set("Server", Main.JavaPlugin.getConfig().getString("Server"));
@@ -6716,6 +6976,9 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                     }
                 }
             } else {
+                if (com.GUI.template.TemplateGuiManager.open(p, "Main")) {
+                    return false;
+                }
                 MainGui gui = new MainGui(p);
                 p.openInventory(gui.getInventory());
                 return false;
