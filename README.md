@@ -310,6 +310,36 @@ adventure/guava 等库均已按 `system` 路径方式引入；首次联网补齐
 
 **建议实施顺序**：#9（改动最小）→ #7（工具函数+4 处替换）→ #1 reset（含 create 抽取重构，需 create/删档回归）。
 
+## 2026-09-08 · 世界初始化中途同步生成区块触发 CraftEngine 适配异常修复（出生点逻辑迁至 WorldLoadEvent，两步改动）
+
+> 联动代码注释：`WorldInitListener.onInit` 头注释与 `WorldLoadListener.onSetupHomeSpawn` 头注释（迁移理由与判定说明同步写入源码，防止后续被改回）。
+
+**背景**：Leaf 26.2 + CraftEngine 26.8.2 组合下，玩家通过 GUI/命令创建家园时服务端持续刷错
+`Could not pass event ChunkLoadEvent / EntitiesLoadEvent to CraftEngine`，堆栈最深处为
+`WorldInitListener.onInit(WorldInitListener.java:43)` 的 `getHighestBlockAt`，世界标识为新建家园
+（如 `SelfHomeWorld/<玩家>`）。根因：`WorldInitEvent` 在世界初始化早期（`MinecraftServer.initWorld`）触发，
+此时世界尚未完全就绪、CraftEngine 也未完成该世界的注册/适配；此阶段同步调用 `getHighestBlockAt` 会强制
+同步加载出生区块，使 `ChunkLoadEvent / EntitiesLoadEvent` 在 init 中途提前抛出 → CraftEngine 尝试
+`adapt` 未就绪的世界而抛 `IllegalStateException: Failed to adapt world`。该步错误被 Paper 事件系统吞掉不致命，
+但每次建房必然刷错、CraftEngine 侧世界状态被污染。
+
+**改动清单（两步）**
+
+| 位置 | 改动 |
+| --- | --- |
+| `com/Listeners/WorldInitListener.java`（第 1 步） | `onInit` 精简为 init 期轻量配置：命中 `create_list_home` 时仅 `setAutoSave(false)` / `setKeepSpawnInMemory(false)`；**移除**原第 42-48 行出生点计算（`getHighestBlockAt` / `setSpawnLocation`），**移除**原第 50-54 行"非 Paper/Purpur 核心则再 `createWorld` 一次"的兼容分支（其本为绕开 init 期 `setSpawnLocation` 不生效，迁移后无必要，且嵌套触发世界加载会放大上述时序问题）；`create_list_home` 不再于本阶段移除。 |
+| `com/Listeners/WorldLoadListener.java`（第 2 步） | 新增 `onSetupHomeSpawn(WorldLoadEvent)`：世界完整加载后（`createWorld` 返回前、同步触发）再计算出生点并 `setSpawnLocation`，并按 `config.KeepSpawnInMemory` 还原出生区块驻留。判定沿用三重命中——`create_list_home`（新建/离线 reset 重建、playerdata 未写入无法用 `CheckIsHome` 命中）、`check_is_home`（在线玩家名与家园名一致）、`Util.CheckIsHome`（重启加载既有家园），命中后消费 `create_list_home`。 |
+
+**行为对照**
+
+| 场景 | 修复前（26.2 + CraftEngine） | 修复后 |
+| --- | --- | --- |
+| 新建家园（create 1/2/模板/random、GUI 创建） | init 中途同步加载出生区块 → CraftEngine 刷 `ChunkLoad/EntitiesLoad` 适配异常 | 世界完整加载后才算出生点，第三方适配无异常（已在服务器实测"新建世界无报错"） |
+| 重启加载既有家园世界 | init 阶段同样执行出生点读取，风险同左 | 仅 WorldLoad 阶段按 `CheckIsHome` 命中处理 |
+| 非 Paper 系新分支核心（Leaf 等） | 额外命中"再 createWorld 一次"分支，加载流程叠套、放大触发时序 | 分支移除，不再嵌套触发世界加载 |
+
+**回归注意**：`WorldLoadEvent` 对主世界及所有非家园世界同样触发，新增判定已用 `CheckIsHome / check_is_home / create_list_home` 过滤，不会改无关世界出生点；若上线后仍偶发同类适配异常，可进一步给 `onSetupHomeSpawn` 加 `EventPriority.MONITOR` 或把出生点计算包进 `runTask` 延迟 1 tick 再观察（当前实测无需）。
+
 ---
 
 # 📎 附注
