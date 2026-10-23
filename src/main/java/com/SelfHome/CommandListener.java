@@ -216,7 +216,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
         }
 
         // 1. 世界状态快照(MobSpawn 当前生效值 / 天气雨雷) -> 元数据(yml 或 MySQL)
-        Util.setHomeMobSpawn(ownerName, Boolean.valueOf(oldWorld.getGameRuleValue("doMobSpawning")));
+        Util.setHomeMobSpawn(ownerName, Boolean.valueOf(Util.getGameRuleCompat(oldWorld, "spawn_mobs", "doMobSpawning")));
         Util.snapshotHomeWeather(ownerName, oldWorld);
 
         // 2. 家内玩家传送回全局出生点
@@ -271,13 +271,8 @@ public class CommandListener implements CommandExecutor, TabExecutor {
             }
         }
 
-        // gamerule 与 config 一致(keepInventory / mobGriefing / doFireTick)
-        world.setGameRuleValue("keepInventory", Main.JavaPlugin.getConfig().getBoolean("KeepInventory") ? "true" : "false");
-        world.setGameRuleValue("mobGriefing", Main.JavaPlugin.getConfig().getBoolean("mobGriefing") ? "true" : "false");
-        world.setGameRuleValue("doFireTick", Main.JavaPlugin.getConfig().getBoolean("doFireTick") ? "true" : "false");
-
-        // doMobSpawning: 优先使用家园保存值(快照时已写入), 否则回退 config
-        Util.applyHomeMobSpawn(world, ownerName);
+        // gamerule: 家园自定义值优先, 否则跟随 config(内部已做新旧 ID 兼容)
+        Util.applyHomeGameRules(world, ownerName);
 
         // 天气快照重放(保留 reset 前的雨/雷状态)
         Util.applyHomeWeather(world, ownerName);
@@ -298,6 +293,455 @@ public class CommandListener implements CommandExecutor, TabExecutor {
         if (ownerP != null && ownerP.isOnline()) {
             ownerP.teleport(world.getSpawnLocation());
         }
+    }
+
+    /**
+     * 删除家园的公用实现: wholeDelete 与 delete 共用同一段逻辑。
+     *
+     * @param homeNameRaw   家园名(可带前缀, 大小写随意, 内部统一小写)
+     * @param actorName     操作者名字(用于删除次数与冷却统计, 控制台传 CONSOLE)
+     * @param requireInside true = 必须站在该家园世界里(wholeDelete 的旧语义)
+     */
+    private boolean deleteHome(final CommandSender sender, final String homeNameRaw,
+                               final String actorName, final boolean requireInside) {
+        final String homeName = Util.stripHomePrefix(homeNameRaw);
+        if (!Util.CheckIsHome(homeName)) {
+            sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
+            sender.sendMessage(Variable.Lang_YML.getString("NowIsNotHome"));
+            sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
+            return false;
+        }
+
+        final Player operator = (sender instanceof Player) ? (Player) sender : null;
+
+        if (requireInside && (operator == null || !Util.homeNameOf(operator.getWorld()).equals(homeName))) {
+            sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
+            sender.sendMessage(Variable.Lang_YML.getString("NowIsNotHome"));
+            sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
+            return false;
+        }
+
+        boolean isOwner = actorName.equalsIgnoreCase(homeName);
+        boolean isAdmin = operator == null || operator.isOp() || operator.hasPermission("SelfHome.Admin.Delete");
+        if (!isOwner && !isAdmin) {
+            sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
+            sender.sendMessage(Variable.Lang_YML.getString("DeleteNotIsMyHome"));
+            sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
+            return false;
+        }
+
+        // 确认状态按 "操作者|家园" 记录, 避免同一玩家对多个家园的确认互相串味
+        final String confirmKey = actorName.toLowerCase() + "|" + homeName;
+        boolean confirmed = false;
+        for (int i = 0; i < Variable.waitDeleteconfirm.size(); i++) {
+            if (Variable.waitDeleteconfirm.get(i).equalsIgnoreCase(confirmKey)) {
+                confirmed = true;
+                break;
+            }
+        }
+
+        // 控制台没有可点击的确认文本, 直接执行(管理员显式命令)
+        if (!confirmed && operator != null && Main.JavaPlugin.getConfig().getBoolean("EnableConfirmDelete")) {
+            String tip = Variable.Lang_YML.getString("ConfirmDelete");
+            if (tip == null) {
+                tip = "";
+            }
+
+            tip = tip.replace("<Home>", homeName).replace("<Name>", homeName);
+            if (Variable.has_no_click_message || operator == null) {
+                sender.sendMessage(tip);
+            } else {
+                TextComponent Click_Message = new TextComponent(tip);
+                Click_Message.setClickEvent(new ClickEvent(Action.RUN_COMMAND, "/sh delete " + homeName));
+                operator.spigot().sendMessage(Click_Message);
+            }
+
+            Variable.waitDeleteconfirm.add(confirmKey);
+            (new BukkitRunnable() {
+                public void run() {
+                    Variable.waitDeleteconfirm.remove(confirmKey);
+                }
+            }).runTaskLater(Main.JavaPlugin, 100L);
+            return false;
+        }
+
+        Variable.waitDeleteconfirm.remove(confirmKey);
+
+        YamlConfiguration yamlConfiguration = YamlConfiguration.loadConfiguration(Variable.f_log);
+        List<String> list = yamlConfiguration.getStringList("DeleteTimes");
+        if (list == null) {
+            list = new ArrayList<>();
+            yamlConfiguration.set("DeleteTimes", list);
+
+            try {
+                yamlConfiguration.save(Variable.f_log);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        boolean check_contain = false;
+        for (int c = 0; c < list.size(); c++) {
+            String[] temp3 = list.get(c).split(",");
+            if (temp3.length < 2) {
+                continue;
+            }
+
+            if (!temp3[0].equalsIgnoreCase(actorName)) {
+                continue;
+            }
+
+            check_contain = true;
+            int cs = Integer.valueOf(temp3[1]);
+            if (cs >= Main.JavaPlugin.getConfig().getInt("MaxDelete")) {
+                sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
+                sender.sendMessage(Variable.Lang_YML.getString("MaxDeleteLanguage"));
+                sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
+                return false;
+            }
+
+            if (Variable.Deletecooldown.contains(actorName)) {
+                sender.sendMessage(Variable.Lang_YML.getString("IsDeleteCooldown"));
+                return false;
+            }
+
+            Variable.Deletecooldown.add(actorName);
+            (new BukkitRunnable() {
+                public void run() {
+                    Variable.Deletecooldown.remove(actorName);
+                    sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
+                    sender.sendMessage(Variable.Lang_YML.getString("DeleteCooldownEnd"));
+                    sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
+                }
+            }).runTaskLater(Main.JavaPlugin, 1200L);
+            list.set(c, temp3[0] + "," + (cs + 1));
+            yamlConfiguration.set("DeleteTimes", list);
+
+            try {
+                yamlConfiguration.save(Variable.f_log);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            break;
+        }
+
+        if (!check_contain) {
+            list.add(actorName + ",1");
+            yamlConfiguration.set("DeleteTimes", list);
+
+            try {
+                yamlConfiguration.save(Variable.f_log);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        // 记录里的原始写法(用于跨服数据库, 保持大小写)
+        String realName = homeName;
+        for (String h : Variable.list_home) {
+            if (h != null && Util.stripHomePrefix(h).equals(homeName)) {
+                realName = h;
+                break;
+            }
+        }
+
+        World world = Bukkit.getWorld(Variable.world_prefix + realName);
+        if (world == null) {
+            world = Bukkit.getWorld(homeName);
+        }
+
+        if (world != null) {
+            World spawnWorld = Bukkit.getWorld(Main.JavaPlugin.getConfig().getString("Spawn"));
+            for (Player p6 : world.getPlayers()) {
+                if (spawnWorld != null) {
+                    p6.teleport(spawnWorld.getSpawnLocation());
+                }
+                p6.sendMessage(Variable.Lang_YML.getString("WorldHasBeenDeleted"));
+            }
+        }
+
+        for (String raw : Main.JavaPlugin.getConfig().getStringList("AfterDeleteDispathCommand")) {
+            String temp1 = raw.replace("<Name>", homeName);
+            if (temp1.contains("[console]")) {
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), temp1.replace("[console]", ""));
+            } else if (operator != null && temp1.contains("[player]")) {
+                Bukkit.dispatchCommand(operator, temp1.replace("[player]", ""));
+            }
+        }
+
+        if (world != null) {
+            Bukkit.unloadWorld(world, true);
+        } else {
+            Bukkit.unloadWorld(Variable.world_prefix + realName, true);
+        }
+
+        if (Variable.hook_multiverseCore) {
+            try {
+                WorldManager mv_m = MultiverseCoreApi.get().getWorldManager();
+                mv_m.removeWorld(Variable.world_prefix + realName);
+            } catch (Exception ignored) {
+                // 世界未注册到 Multiverse 时忽略
+            }
+        }
+
+        if (Variable.bungee) {
+            MySQL.removePlayer(realName);
+        } else {
+            File f = Util.findHomeDataFile(homeName);
+            if (f != null && f.exists()) {
+                f.delete();
+            }
+        }
+
+        Util.scheduleDeleteHomeWorld(homeName, world);
+
+        yamlConfiguration = YamlConfiguration.loadConfiguration(Variable.f_log);
+        yamlConfiguration.set("NowID", yamlConfiguration.getInt("NowID") - 1);
+        try {
+            yamlConfiguration.save(Variable.f_log);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
+        sender.sendMessage(Variable.Lang_YML.getString("WholeDeleteSuccess"));
+        sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
+        return false;
+    }
+
+
+
+    /** 配置里的主世界(回城目标); 配置为空或世界不存在时退回第一张世界 */
+    private World spawnWorld() {
+        String name = Main.JavaPlugin.getConfig().getString("Spawn", "world");
+        World w = (name == null || name.trim().isEmpty()) ? null : Bukkit.getWorld(name.trim());
+        if (w == null && !Bukkit.getWorlds().isEmpty()) {
+            w = Bukkit.getWorlds().get(0);
+        }
+
+        return w;
+    }
+
+    /** 把世界名解析成 World, 支持 overworld/main/nether/end 及中文别名; 不传名字 = 主世界 */
+    private World resolveWorldByName(String name) {
+        if (name == null || name.trim().isEmpty()) {
+            return spawnWorld();
+        }
+
+        String key = name.trim();
+        if (key.equalsIgnoreCase("overworld") || key.equalsIgnoreCase("main") || key.equals("\u4e3b\u4e16\u754c") || key.equals("\u4e3b\u57ce")) {
+            return spawnWorld();
+        }
+
+        if (key.equalsIgnoreCase("nether") || key.equals("\u5730\u72f1") || key.equals("\u4e0b\u754c")) {
+            for (World w : Bukkit.getWorlds()) {
+                if (w.getName().toLowerCase().contains("nether")) {
+                    return w;
+                }
+            }
+        }
+
+        if (key.equalsIgnoreCase("end") || key.equals("\u672b\u5730")) {
+            for (World w : Bukkit.getWorlds()) {
+                if (w.getName().toLowerCase().contains("end")) {
+                    return w;
+                }
+            }
+        }
+
+        return Bukkit.getWorld(key);
+    }
+
+    /**
+     * /sh world [玩家] [世界名]
+     *   /sh world                  -> 自己回主世界
+     *   /sh world nether           -> 自己去下界(别名, 也可直接写世界名)
+     *   /sh world AIERMIN          -> 把某人传回主世界(OP/控制台)
+     *   /sh world AIERMIN scsj     -> 把某人传到指定世界(OP/控制台)
+     */
+    private boolean doWorldTeleport(CommandSender sender, String[] args) {
+        Player self = (sender instanceof Player) ? (Player) sender : null;
+
+        if (self != null
+            && !Main.JavaPlugin.getConfig().getBoolean("Permission.CommandUser")
+            && !self.hasPermission("SelfHome.World")
+            && !self.hasPermission("SelfHome.command.user")) {
+            String tip = Variable.Lang_YML.getString("NoPermissionCheck");
+            if (tip != null && tip.contains("<Permission>")) {
+                tip = tip.replace("<Permission>", "SelfHome.World");
+            }
+            sender.sendMessage(tip);
+            return false;
+        }
+
+        Player target = null;
+        String worldArg = null;
+
+        if (args.length >= 2) {
+            Player other = Bukkit.getPlayerExact(args[1]);
+            if (other != null) {
+                target = other;
+                if (args.length >= 3) {
+                    worldArg = args[2];
+                }
+            } else {
+                worldArg = args[1];
+            }
+        }
+
+        if (target == null) {
+            target = self;
+        }
+
+        if (target == null) {                       // 控制台且没指定玩家
+            String tip = Variable.Lang_YML.getString("WorldTeleportNoPlayer");
+            if (tip == null || tip.isEmpty()) {
+                tip = "§8[§6SelfHomeMain§8] §c后台执行请指定玩家: /sh world <玩家> [世界名]";
+            }
+            sender.sendMessage(tip);
+            return false;
+        }
+
+        boolean isOther = self == null || !target.getName().equalsIgnoreCase(self.getName());
+        if (isOther && self != null && !self.isOp() && !self.hasPermission("SelfHome.Admin.World")) {
+            sender.sendMessage(Variable.Lang_YML.getString("PlayerIsNotOperator"));
+            return false;
+        }
+
+        World world = resolveWorldByName(worldArg);
+        if (world == null) {
+            sender.sendMessage(Variable.Lang_YML.getString("WorldIsNotExist"));
+            return false;
+        }
+
+        target.teleport(world.getSpawnLocation());
+
+        String tip = Variable.Lang_YML.getString("WorldTeleportSuccess");
+        if (tip == null || tip.isEmpty()) {
+            tip = "§8[§6SelfHomeMain§8] §a已将 <Player> 传送到世界 <World>。";
+        }
+        tip = tip.replace("<Player>", target.getName()).replace("<World>", world.getName());
+        sender.sendMessage(tip);
+        return false;
+    }
+
+
+    /** 判断输入值是否合法(布尔或 0~128 的整数); 返回规范化后的值, 非法返回 null */
+    private String normalizeRuleValue(String[] def, String input) {
+        if (input == null) {
+            return null;
+        }
+
+        String v = input.trim().toLowerCase();
+        if ("int".equalsIgnoreCase(def[2])) {
+            try {
+                int n = Integer.parseInt(v);
+                if (n < 0 || n > 128) {
+                    return null;
+                }
+
+                return String.valueOf(n);
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+
+        if ("true".equals(v) || "on".equals(v) || "yes".equals(v) || "1".equals(v)) {
+            return "true";
+        }
+
+        if ("false".equals(v) || "off".equals(v) || "no".equals(v) || "0".equals(v)) {
+            return "false";
+        }
+
+        return null;
+    }
+
+    /**
+     * /sh gamerule                  -> 列出家园可改的规则
+     * /sh gamerule <规则>            -> 查看单条(当前值 + 是否自定义)
+     * /sh gamerule <规则> <值>       -> 设置(仅家园主人/OP)
+     * /sh gamerule <规则> reset      -> 恢复跟随全局
+     */
+    private boolean doHomeGameRule(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player)) {
+            sender.sendMessage("\u00a78[\u00a76\u5bb6\u56ed\u00a78] \u00a7c\u540e\u53f0\u65e0\u6cd5\u4f7f\u7528, \u8bf7\u7528\u73a9\u5bb6\u8eab\u4efd\u6267\u884c");
+            return false;
+        }
+
+        Player p = (Player) sender;
+        World world = p.getWorld();
+        String homeName = Util.homeNameOf(world);
+
+        if (!Util.CheckIsHome(homeName)) {
+            p.sendMessage(Variable.Lang_YML.getString("NowIsNotHome"));
+            return false;
+        }
+
+        boolean isOwner = homeName.equalsIgnoreCase(p.getName());
+        if (!isOwner && !p.isOp()) {
+            p.sendMessage("\u00a78[\u00a76\u5bb6\u56ed\u00a78] \u00a7c\u53ea\u6709\u5bb6\u56ed\u4e3b\u4eba\u53ef\u4ee5\u4fee\u6539\u89c4\u5219");
+            return false;
+        }
+
+        String head = "\u00a78[\u00a76\u5bb6\u56ed\u00a78] ";
+
+        if (args.length == 1) {
+            p.sendMessage(head + "\u00a77\u5bb6\u56ed\u53ef\u6539\u89c4\u5219(\u5f53\u524d\u4e16\u754c):");
+            for (String[] def : Util.HOME_GAMERULES) {
+                String stored = Util.getHomeGameRule(homeName, def[0]);
+                String val = stored.isEmpty() ? Util.defaultHomeGameRule(def) : stored;
+                String from = stored.isEmpty() ? "\u00a77(\u8ddf\u968f\u5168\u5c40)" : "\u00a7a(\u5bb6\u56ed\u81ea\u5b9a\u4e49)";
+                p.sendMessage("\u00a77- \u00a7f" + def[0] + " \u00a77= \u00a7e" + val + " " + from);
+            }
+
+            p.sendMessage("\u00a77\u7528\u6cd5: \u00a7f/sh gamerule <\u89c4\u5219> <\u503c|reset>");
+            return false;
+        }
+
+        String[] def = Util.findHomeGameRule(args[1]);
+        if (def == null) {
+            p.sendMessage(head + "\u00a7c\u672a\u77e5\u89c4\u5219: \u00a7f" + args[1]);
+            StringBuilder sb = new StringBuilder();
+            for (String[] d : Util.HOME_GAMERULES) {
+                if (sb.length() > 0) {
+                    sb.append(", ");
+                }
+
+                sb.append(d[0]);
+            }
+
+            p.sendMessage("\u00a77\u53ef\u9009: \u00a7f" + sb);
+            return false;
+        }
+
+        if (args.length == 2) {
+            String stored = Util.getHomeGameRule(homeName, def[0]);
+            String val = stored.isEmpty() ? Util.defaultHomeGameRule(def) : stored;
+            String from = stored.isEmpty() ? "\u00a77\u8ddf\u968f\u5168\u5c40" : "\u00a7a\u5bb6\u56ed\u81ea\u5b9a\u4e49";
+            p.sendMessage(head + "\u00a77" + def[0] + " = \u00a7e" + val + " \u00a77(" + from + "\u00a77)");
+            return false;
+        }
+
+        if ("reset".equalsIgnoreCase(args[2])) {
+            Util.setHomeGameRule(homeName, def[0], "");
+            Util.applyHomeGameRules(world, homeName);
+            p.sendMessage(head + "\u00a7a\u5df2\u6062\u590d\u8ddf\u968f\u5168\u5c40: \u00a7f" + def[0]
+                          + " = \u00a7e" + Util.defaultHomeGameRule(def));
+            return false;
+        }
+
+        String value = normalizeRuleValue(def, args[2]);
+        if (value == null) {
+            p.sendMessage(head + "\u00a7c\u503c\u4e0d\u5408\u6cd5"
+                          + ("int".equalsIgnoreCase(def[2]) ? ", \u8bf7\u586b 0~128 \u7684\u6574\u6570" : ", \u8bf7\u586b true \u6216 false"));
+            return false;
+        }
+
+        Util.setHomeGameRule(homeName, def[0], value);
+        Util.applyHomeGameRules(world, homeName);
+        p.sendMessage(head + "\u00a7a\u5df2\u8bbe\u7f6e: \u00a7f" + def[0] + " = \u00a7e" + value);
+        return false;
     }
 
     private void configureMultiverseWorld(String worldName) {
@@ -1084,6 +1528,11 @@ public class CommandListener implements CommandExecutor, TabExecutor {
             /* excluded FirstBorderShaped */
             sender.sendMessage(Variable.Lang_YML.getString("AdminSetLevelSuccess"));
             return false;
+        } else if ((args.length == 2 || args.length == 3) && args[0].equalsIgnoreCase("world")) {
+            return doWorldTeleport(sender, args);
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("delete") && !(sender instanceof Player)) {
+            // 控制台/命令方块: 必须显式指定家园名(玩家侧已在上面处理)
+            return deleteHome(sender, args[1], "CONSOLE", false);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("reset")) {
             if (sender instanceof Player) {
                 Player temp = (Player)sender;
@@ -2629,6 +3078,10 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                         }
 
                         return false;
+                    } else if (args.length >= 1 && args.length <= 3 && args[0].equalsIgnoreCase("gamerule")) {
+                        return doHomeGameRule(sender, args);
+                    } else if ((args.length == 1 || args.length == 2 || args.length == 3) && args[0].equalsIgnoreCase("world")) {
+                        return doWorldTeleport(sender, args);
                     } else if (args.length == 1 && args[0].equalsIgnoreCase("wholeDelete")) {
                         if (!Main.JavaPlugin.getConfig().getBoolean("Permission.CommandUser")
                             && !p.hasPermission("SelfHome.WholeDelete")
@@ -2640,199 +3093,27 @@ public class CommandListener implements CommandExecutor, TabExecutor {
 
                             p.sendMessage(tip);
                             return false;
-                        } else {
-                            if (!Util.CheckIsHome(p.getLocation().getWorld().getName().replace(Variable.world_prefix, ""))) {
-                                String temp = Variable.Lang_YML.getString("NowIsNotHome");
-                                sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
-                                sender.sendMessage(temp);
-                                sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
-                                return false;
-                            }
-
-                            if (!p.getWorld().getName().replace(Variable.world_prefix, "").equalsIgnoreCase(p.getName())) {
-                                String temp = Variable.Lang_YML.getString("DeleteNotIsMyHome");
-                                sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
-                                sender.sendMessage(temp);
-                                sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
-                                return false;
-                            }
-
-                            boolean real_delete = false;
-
-                            for (int d = 0; d < Variable.waitDeleteconfirm.size(); d++) {
-                                if (Variable.waitDeleteconfirm.get(d).equalsIgnoreCase(p.getName())) {
-                                    real_delete = true;
-                                }
-                            }
-
-                            if (!real_delete && Main.JavaPlugin.getConfig().getBoolean("EnableConfirmDelete")) {
-                                if (Variable.has_no_click_message) {
-                                    p.sendMessage(Variable.Lang_YML.getString("ConfirmDelete"));
-                                } else {
-                                    TextComponent Click_Message = new TextComponent(Variable.Lang_YML.getString("ConfirmDelete"));
-                                    Click_Message.setClickEvent(new ClickEvent(Action.RUN_COMMAND, "/sh wholedelete"));
-                                    p.spigot().sendMessage(Click_Message);
-                                }
-
-                                Variable.waitDeleteconfirm.add(p.getName());
-                                (new BukkitRunnable() {
-                                    public void run() {
-                                        for (int i = 0; i < Variable.waitDeleteconfirm.size(); i++) {
-                                            if (Variable.waitDeleteconfirm.get(i).equalsIgnoreCase(p.getName())) {
-                                                Variable.waitDeleteconfirm.remove(p.getName());
-                                            }
-                                        }
-                                    }
-                                }).runTaskLater(Main.JavaPlugin, 100L);
-                                return false;
-                            } else {
-                                Variable.waitDeleteconfirm.remove(p);
-                                YamlConfiguration yamlConfiguration = YamlConfiguration.loadConfiguration(Variable.f_log);
-                                List<String> list = yamlConfiguration.getStringList("DeleteTimes");
-                                if (list == null) {
-                                    list = new ArrayList<>();
-                                    yamlConfiguration.set("DeleteTimes", list);
-
-                                    try {
-                                        yamlConfiguration.save(Variable.f_log);
-                                    } catch (Exception e) {
-                                        e.printStackTrace();
-                                    }
-                                }
-
-                                boolean check_contain = false;
-
-                                for (int c = 0; c < list.size(); c++) {
-                                    String[] temp3 = list.get(c).split(",");
-                                    String name = temp3[0];
-                                    if (name.equalsIgnoreCase(p.getName())) {
-                                        check_contain = true;
-                                        int cs = Integer.valueOf(temp3[1]);
-                                        if (cs >= Main.JavaPlugin.getConfig().getInt("MaxDelete")) {
-                                            String temp5 = Variable.Lang_YML.getString("MaxDeleteLanguage");
-                                            sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
-                                            sender.sendMessage(temp5);
-                                            sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
-                                            return false;
-                                        }
-
-                                        boolean cooldown_check = false;
-
-                                        for (int i = 0; i < Variable.Deletecooldown.size(); i++) {
-                                            if (Variable.Deletecooldown.get(i).equalsIgnoreCase(p.getName())) {
-                                                cooldown_check = true;
-                                            }
-                                        }
-
-                                        if (cooldown_check) {
-                                            p.sendMessage(Variable.Lang_YML.getString("IsDeleteCooldown"));
-                                            return false;
-                                        }
-
-                                        Variable.Deletecooldown.add(p.getName());
-                                        (new BukkitRunnable() {
-                                            public void run() {
-                                                if (Variable.Deletecooldown.contains(p.getName())) {
-                                                    Variable.Deletecooldown.remove(p.getName());
-                                                    String temp = Variable.Lang_YML.getString("DeleteCooldownEnd");
-                                                    sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
-                                                    sender.sendMessage(temp);
-                                                    sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
-                                                }
-                                            }
-                                        }).runTaskLater(Main.JavaPlugin, 1200L);
-                                        list.set(c, name + "," + (cs + 1));
-                                        yamlConfiguration.set("DeleteTimes", list);
-
-                                        try {
-                                            yamlConfiguration.save(Variable.f_log);
-                                        } catch (Exception e) {
-                                            e.printStackTrace();
-                                        }
-                                        break;
-                                    }
-                                }
-
-                                if (!check_contain) {
-                                    list.add(String.valueOf(p.getName()) + ",1");
-                                    yamlConfiguration.set("DeleteTimes", list);
-
-                                    try {
-                                        yamlConfiguration.save(Variable.f_log);
-                                    } catch (Exception e) {
-                                        e.printStackTrace();
-                                    }
-                                }
-
-                                yamlConfiguration = YamlConfiguration.loadConfiguration(Variable.f_log);
-                                if (!yamlConfiguration.contains("NowID")) {
-                                    yamlConfiguration.set("NowID", 0);
-                                }
-
-                                if (!yamlConfiguration.contains("MaxID")) {
-                                    yamlConfiguration.set("MaxID", 1000);
-                                }
-
-                                try {
-                                    yamlConfiguration.save(Variable.f_log);
-                                } catch (Exception e) {
-                                    e.printStackTrace();
-                                }
-
-                                yamlConfiguration.set("NowID", yamlConfiguration.getInt("NowID") - 1);
-
-                                try {
-                                    yamlConfiguration.save(Variable.f_log);
-                                } catch (Exception e) {
-                                    e.printStackTrace();
-                                }
-
-                                String temp = Variable.Lang_YML.getString("WholeDeleteSuccess");
-                                sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
-                                sender.sendMessage(temp);
-                                sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
-                                Variable.Deletecooldown.remove(p);
-                                if (Variable.bungee) {
-                                    MySQL.removePlayer(p.getName());
-                                } else {
-                                    File f2 = new File(Variable.Tempf, String.valueOf(p.getName()) + ".yml");
-                                    f2.delete();
-                                }
-
-                                World world = Bukkit.getWorld(Variable.world_prefix + p.getName());
-                                if (world != null) {
-                                    for (Player p6 : Bukkit.getWorld(Variable.world_prefix + p.getName()).getPlayers()) {
-                                        p6.teleport(Bukkit.getWorld(Main.JavaPlugin.getConfig().getString("Spawn")).getSpawnLocation());
-                                        p6.sendMessage(Variable.Lang_YML.getString("WorldHasBeenDeleted"));
-                                    }
-                                }
-
-                                Bukkit.unloadWorld(Variable.world_prefix + p.getName(), true);
-
-                                for (int c = 0; c < Main.JavaPlugin.getConfig().getStringList("AfterDeleteDispathCommand").size(); c++) {
-                                    String temp1 = (String)Main.JavaPlugin.getConfig().getStringList("DispathCommand").get(c);
-                                    if (temp1.contains("<Name>")) {
-                                        temp1 = temp1.replace("<Name>", p.getName());
-                                    }
-
-                                    if (temp1.contains("[console]")) {
-                                        temp1 = temp1.replace("[console]", "");
-                                        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), temp1);
-                                    } else if (temp1.contains("[player]")) {
-                                        temp1 = temp1.replace("[player]", "");
-                                        Bukkit.dispatchCommand(p, temp1);
-                                    }
-                                }
-
-                                if (Variable.hook_multiverseCore) {
-                                    WorldManager mv_m = MultiverseCoreApi.get().getWorldManager();
-                                    mv_m.removeWorld(Variable.world_prefix + p.getName());
-                                }
-
-                                Util.scheduleDeleteHomeWorld(p.getName(), world);
-                                return false;
-                            }
                         }
+
+                        // 旧用法保留: 必须站在自己的家园里, 目标家园由所在世界推断
+                        return deleteHome(sender, Util.homeNameOf(p.getWorld()), p.getName(), true);
+                    } else if ((args.length == 1 || args.length == 2) && args[0].equalsIgnoreCase("delete")) {
+                        if (!Main.JavaPlugin.getConfig().getBoolean("Permission.CommandUser")
+                            && !p.hasPermission("SelfHome.WholeDelete")
+                            && !p.hasPermission("SelfHome.Delete")
+                            && !p.hasPermission("SelfHome.command.user")) {
+                            String tip = Variable.Lang_YML.getString("NoPermissionCheck");
+                            if (tip.contains("<Permission>")) {
+                                tip = tip.replace("<Permission>", "SelfHome.WholeDelete");
+                            }
+
+                            p.sendMessage(tip);
+                            return false;
+                        }
+
+                        // 无参数时默认删除自己的家园; 家园名统一按小写处理(方法内部 stripHomePrefix)
+                        String targetHome = args.length == 2 ? args[1] : p.getName();
+                        return deleteHome(sender, targetHome, p.getName(), false);
                     } else if (args.length == 1 && args[0].equalsIgnoreCase("reset")) {
                         if (!Main.JavaPlugin.getConfig().getBoolean("Permission.CommandUser")
                             && !p.hasPermission("SelfHome.Reset")
@@ -2846,12 +3127,12 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                             return false;
                         }
 
-                        if (!Util.CheckIsHome(p.getWorld().getName().replace(Variable.world_prefix, ""))) {
+                        if (!Util.CheckIsHome(Util.homeNameOf(p.getWorld()))) {
                             p.sendMessage(Variable.Lang_YML.getString("NowIsNotHome"));
                             return false;
                         }
 
-                        if (!p.getWorld().getName().replace(Variable.world_prefix, "").equalsIgnoreCase(p.getName())) {
+                        if (!Util.homeNameOf(p.getWorld()).equalsIgnoreCase(p.getName())) {
                             p.sendMessage(Variable.Lang_YML.getString("ResetNotIsMyHome"));
                             return false;
                         }
@@ -3905,8 +4186,9 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                                     }
 
                                     World world = p.getWorld();
-                                    if (world.getGameRuleValue("doMobSpawning").equalsIgnoreCase("false")) {
-                                        world.setGameRuleValue("doMobSpawning", "true");
+                                    if ("false".equalsIgnoreCase(Util.getGameRuleCompat(world, "spawn_mobs", "doMobSpawning"))) {
+                                        Util.setGameRuleCompat(world, "spawn_mobs", "doMobSpawning", "true");
+                                        Util.setGameRuleCompat(world, "spawn_monsters", "doMobSpawning", "true");
                                         Util.setHomeMobSpawn(world.getName().replace(Variable.world_prefix, ""), true);
                                         if (Variable.hook_multiverseCore) {
                                             WorldManager mv_m = MultiverseCoreApi.get().getWorldManager();
@@ -3927,8 +4209,9 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                                         sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
                                         sender.sendMessage(temp);
                                         sender.sendMessage(Variable.Lang_YML.getString("BottomLineTtitle"));
-                                    } else if (world.getGameRuleValue("doMobSpawning").equalsIgnoreCase("true")) {
-                                        world.setGameRuleValue("doMobSpawning", "false");
+                                    } else if ("true".equalsIgnoreCase(Util.getGameRuleCompat(world, "spawn_mobs", "doMobSpawning"))) {
+                                        Util.setGameRuleCompat(world, "spawn_mobs", "doMobSpawning", "false");
+                                        Util.setGameRuleCompat(world, "spawn_monsters", "doMobSpawning", "false");
                                         Util.setHomeMobSpawn(world.getName().replace(Variable.world_prefix, ""), false);
                                         if (Main.JavaPlugin.getConfig().getString("Difficulty").equalsIgnoreCase("Easy")) {
                                             world.setDifficulty(Difficulty.EASY);
@@ -5388,29 +5671,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                                                             configureMultiverseWorld(Variable.world_prefix + p.getName());
                                                         }
 
-                                                        if (!Main.JavaPlugin.getConfig().getBoolean("KeepInventory")) {
-                                                            world.setGameRuleValue("keepInventory", "false");
-                                                        } else if (Main.JavaPlugin.getConfig().getBoolean("KeepInventory")) {
-                                                            world.setGameRuleValue("keepInventory", "true");
-                                                        }
-
-                                                        if (!Main.JavaPlugin.getConfig().getBoolean("doMobSpawning")) {
-                                                            world.setGameRuleValue("doMobSpawning", "false");
-                                                        } else if (Main.JavaPlugin.getConfig().getBoolean("doMobSpawning")) {
-                                                            world.setGameRuleValue("doMobSpawning", "true");
-                                                        }
-
-                                                        if (!Main.JavaPlugin.getConfig().getBoolean("mobGriefing")) {
-                                                            world.setGameRuleValue("mobGriefing", "false");
-                                                        } else if (Main.JavaPlugin.getConfig().getBoolean("mobGriefing")) {
-                                                            world.setGameRuleValue("mobGriefing", "true");
-                                                        }
-
-                                                        if (!Main.JavaPlugin.getConfig().getBoolean("doFireTick")) {
-                                                            world.setGameRuleValue("doFireTick", "false");
-                                                        } else if (Main.JavaPlugin.getConfig().getBoolean("doFireTick")) {
-                                                            world.setGameRuleValue("doFireTick", "true");
-                                                        }
+                                                        Util.applyHomeGameRules(world, p.getName());
 
                                                         if (Variable.bungee) {
                                                             int set_level = Util.getHomeStartLevel(p);
@@ -7017,6 +7278,9 @@ public class CommandListener implements CommandExecutor, TabExecutor {
             list.add("nbt");
             list.add("admin");
             list.add("wholedelete");
+            list.add("delete");
+            list.add("world");
+            list.add("gamerule");
             list.add("forceDelete");
             list.add("unLoad");
             list.add("MobSpawn");
@@ -7031,6 +7295,31 @@ public class CommandListener implements CommandExecutor, TabExecutor {
         }
 
         if (args.length == 2) {
+            if (args[0].equalsIgnoreCase("gamerule")) {
+                List<String> list = new ArrayList<>();
+                for (String[] def : Util.HOME_GAMERULES) {
+                    list.add(def[0]);
+                }
+
+                return list;
+            }
+
+            if (args[0].equalsIgnoreCase("world")) {
+                List<String> list = new ArrayList<>();
+                list.add("overworld");
+                list.add("nether");
+                list.add("end");
+                for (World w : Bukkit.getWorlds()) {
+                    list.add(w.getName());
+                }
+
+                for (Player op : Bukkit.getOnlinePlayers()) {
+                    list.add(op.getName());
+                }
+
+                return list;
+            }
+
             if (args[0].equalsIgnoreCase("info")) {
                 List<String> list = new ArrayList<>();
                 list.add("第一,第二,第三行[逗号为分隔符]");
@@ -7188,6 +7477,35 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                 list.add("PEACEFUL");
                 return list;
             }
+        }
+
+        if (args.length == 3 && args[0].equalsIgnoreCase("world")) {
+            List<String> list = new ArrayList<>();
+            list.add("overworld");
+            list.add("nether");
+            list.add("end");
+            for (World w : Bukkit.getWorlds()) {
+                list.add(w.getName());
+            }
+
+            return list;
+        }
+
+        if (args.length == 3 && args[0].equalsIgnoreCase("gamerule")) {
+            List<String> list = new ArrayList<>();
+            String[] def = Util.findHomeGameRule(args[1]);
+            if (def != null && "int".equalsIgnoreCase(def[2])) {
+                list.add("0");
+                list.add("32");
+                list.add("64");
+                list.add("128");
+            } else {
+                list.add("true");
+                list.add("false");
+            }
+
+            list.add("reset");
+            return list;
         }
 
         if (args.length == 3 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("resetdelete")) {

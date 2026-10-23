@@ -2614,6 +2614,29 @@ public class MySQL {
         }
     }
 
+    public static void addGameRulesColumn() {
+        Connection con = getConnection();
+        PreparedStatement ps = null;
+
+        try {
+            ps = con.prepareStatement("ALTER TABLE SelfHomeMain_Users ADD GameRules TEXT default null");
+            ps.executeUpdate();
+        } catch (SQLException e) {
+        } finally {
+            try {
+                if (ps != null) {
+                    ps.close();
+                }
+
+                if (con != null) {
+                    con.close();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
     public static void addStormColumn() {
         Connection con = getConnection();
         PreparedStatement ps = null;
@@ -2706,6 +2729,71 @@ public class MySQL {
 
         try {
             ps = con.prepareStatement("UPDATE SelfHomeMain_Users Set MobSpawn = ? Where Name = ?");
+            ps.setString(1, value);
+            ps.setString(2, name);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (ps != null) {
+                    ps.close();
+                }
+
+                if (con != null) {
+                    con.close();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    public static String getGameRules(String name) {
+        Connection con = getConnection();
+        PreparedStatement ps = null;
+        ResultSet res = null;
+        String result = "";
+
+        try {
+            ps = con.prepareStatement("SELECT GameRules FROM SelfHomeMain_Users Where Name = ?");
+            ps.setString(1, name);
+            res = ps.executeQuery();
+
+            while (res.next()) {
+                result = res.getString("GameRules");
+                if (result == null) {
+                    result = "";
+                }
+            }
+        } catch (SQLException e) {
+        } finally {
+            try {
+                if (res != null) {
+                    res.close();
+                }
+
+                if (ps != null) {
+                    ps.close();
+                }
+
+                if (con != null) {
+                    con.close();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+
+        return result;
+    }
+
+    public static void setGameRules(String name, String value) {
+        Connection con = getConnection();
+        PreparedStatement ps = null;
+
+        try {
+            ps = con.prepareStatement("UPDATE SelfHomeMain_Users Set GameRules = ? Where Name = ?");
             ps.setString(1, value);
             ps.setString(2, name);
             ps.executeUpdate();

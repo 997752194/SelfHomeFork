@@ -1,8 +1,8 @@
-﻿# 🏠 SelfHomeMain 家园管理插件
+# 🏠 SelfHomeMain 家园管理插件
 
 > **项目**：家园管理插件 · 基于 **Paper 26.2** 构建（API `io.papermc.paper:paper-api:26.2.build.121-stable`），要求 **Java 21+**。
-> **构建产物**：`target/SelfHomeMain-2.1.0.0.jar`
-> **说明**：本工程无 Git 历史，无法与旧版做差异比对，因此本文档以当前 `v2.1.0.0` 快照代码为准：
+> **构建产物**：`target/SelfHomeMain-2.2.0.0.jar`
+> **说明**：本工程无 Git 历史，无法与旧版做差异比对，因此本文档以当前 `v2.2.0.0` 快照代码为准：
 > [⚡ 第一部分](#-功能清单模块一览) 给出**全部功能模块的简明清单**；[🚀 第二部分](#-重点新增模块展开说明) 对**近年新增/迭代的重点模块**展开说明；文末附 [📜 变更记录](#-变更记录)。
 
 ---
@@ -26,7 +26,7 @@
 mvn clean package
 ```
 
-产物位于 `target/SelfHomeMain-2.1.0.0.jar`。构建依赖 `~/.m2` 本地仓库中已有的
+产物位于 `target/SelfHomeMain-2.2.0.0.jar`。构建依赖 `~/.m2` 本地仓库中已有的
 `io.papermc.paper:paper-api:26.2.build.121-stable`，`lib/` 下的第三方钩子 jar 与
 adventure/guava 等库均已按 `system` 路径方式引入；首次联网补齐 Maven 插件后即可离线编译。
 
@@ -40,7 +40,9 @@ adventure/guava 等库均已按 `system` 路径方式引入；首次联网补齐
 | --- | --- |
 | `create 1 / 2 / 模板名 / random` | 创建家园：1=普通生存、2=超平坦、模板名=复制模板地图、random=随机取 `config.Random` 列表 |
 | `home` / `h` | 传送回自己的家园（或已加入的家园） |
-| `wholeDelete` | 彻底删除家园（二次确认、删除次数上限、60 秒冷却、文件夹重试删除） |
+| `wholeDelete` | 彻底删除家园（老用法：**必须站在自己的家园世界里**；二次确认、次数上限、60 秒冷却） |
+| `delete [家园名]` | 彻底删除家园（**家园外也能执行**；不带参数=删自己的家，确认文本会带家园名） |
+| `world [玩家] [世界名]` | 回城 / 跨世界传送，详见 §1.1.1 |
 | `update` | 升级家园等级、扩充边界（扣金钱/点券/材料，见 `MoneyNeed/PointsNeed/ItemsNeed`） |
 | `setspawn` | 设置家园边界中心点 |
 | `tpset` | 设置家园世界传送点 |
@@ -49,6 +51,48 @@ adventure/guava 等库均已按 `system` 路径方式引入；首次联网补齐
 | `visit [玩家]` | 访问自己或他人家园 |
 | `admin create <玩家> <类型>` / `admin setlevel` / `admin addlevel` | OP 代建家园 / 设置或增加等级 |
 | `admin resetdelete <玩家>` | 重置玩家的家园删除次数（权限 `SelfHome.Admin.ResetDelete`） |
+
+### 1.1.1 🧭 回城指令 `/sh world`（通俗说明）
+
+**什么时候用**：进家园之后想回主城，但服务器没装 EssentialsX，而 `/spawn`、`/back` 都是 EssentialsX 提供的，原版并没有，人就困在家园世界里了。这时用 `/sh world` 回主世界。
+
+**四种写法**
+
+| 你要做什么 | 输入 |
+| --- | --- |
+| 自己回主世界 | `/sh world` |
+| 自己去下界 / 末地 | `/sh world nether`、`/sh world end` |
+| 把某个人传回主世界 | `/sh world AIERMIN` |
+| 把某个人传到指定世界 | `/sh world AIERMIN scsj` |
+
+- 第一个参数**先当玩家名解析**：能匹配到在线玩家，就是"传这个人"；匹配不到，才当作世界名。
+- 玩家可以**省略参数**，默认就是"自己 + 主世界"。
+- 控制台**必须带玩家名**：后台没有身体，不指定就不知道传谁，会提示 `后台执行请指定玩家`。
+
+**世界名支持别名**（大小写不敏感）
+
+| 你写的 | 实际去的世界 |
+| --- | --- |
+| `overworld` / `main` / `主世界` / `主城` | 配置里的 `Spawn` 世界（默认 `world`） |
+| `nether` / `地狱` / `下界` | 名字里带 `nether` 的世界 |
+| `end` / `末地` | 名字里带 `end` 的世界 |
+| 其它 | 直接按 Bukkit 世界名查 |
+
+**权限怎么给**
+
+| 情况 | 需要的权限 |
+| --- | --- |
+| `config.yml` 里 `Permission.CommandUser: true` | 所有人都能用，不需要额外节点（推荐） |
+| 想单独控制 | `SelfHome.World` 或 `SelfHome.command.user` |
+| 想把**别人**传走 | OP，或 `SelfHome.Admin.World` |
+
+`Permission.CommandUser` 与 `Visit`、`Create-1` 等开关放在 `config.yml` 的 `Permission` 段。
+
+**三点注意**
+
+1. 传的是**目标世界的出生点**，不是"上一次站的位置"，所以它不能替代 `/back`；
+2. 和 `/sh home` 方向相反：`home` 回家园，`world` 回主世界，别记反；
+3. 家园里有人在时，`/sh world` 只把指定的人传走，不影响世界本身。
 
 ## 1.2 🔐 权限协作与访问管理
 
@@ -61,6 +105,7 @@ adventure/guava 等库均已按 `system` 路径方式引入；首次联网补齐
 
 - `pvp` / `drop` / `pickup`：切换世界 PVP、丢弃、拾取权限；
 - `mobspawn`：开关刷怪（**持久化到家园元数据**，见 §2.6）；
+- `gamerule <规则> [值]`：家园级游戏规则（死亡不掉落、防爆、刷怪、火焰蔓延），仅家园主人可改，详见 §1.3.1；
 - `day` / `night` / `sun` / `rain`：切换白天黑夜 / 晴天雨天；
 - `locktime` / `lockweather`：锁定当前时间 / 天气；
 - `gamemode Easy/Hard/Peaceful`：切换家园难度；
@@ -69,6 +114,38 @@ adventure/guava 等库均已按 `system` 路径方式引入；首次联网补齐
 - `flower` / `popularity`：赠送鲜花、设置人气（`flower set`、`popularity set`，OP）；
 - `gift open/send/send all/inv`：家园收件箱与物品赠送系统；
 - `icon` / `lnfo`：自定义访问列表 GUI 的头像图标与标语文本。
+
+### 1.3.1 🎛 家园规则 `/sh gamerule`（通俗说明）
+
+**能改什么**：下面 5 条规则可以**按家园单独设**，其它 gamerule 仍然只能改全局 `config.yml`。
+
+| 规则 ID | 作用 | 取值 |
+| --- | --- | --- |
+| `keep_inventory` | 死亡不掉落 | true / false |
+| `mob_griefing` | 生物破坏方块（苦力怕炸地形等） | true / false |
+| `spawn_mobs` | 自然生成动物 | true / false |
+| `spawn_monsters` | 自然生成怪物 | true / false |
+| `fire_spread_radius_around_player` | 火焰蔓延半径（0 = 不蔓延） | 0 ~ 128 |
+
+**怎么用**
+
+| 命令 | 效果 |
+| --- | --- |
+| `/sh gamerule` | 列出 5 条当前值，并标注"跟随全局"还是"家园自定义" |
+| `/sh gamerule keep_inventory` | 只看这一条 |
+| `/sh gamerule keep_inventory false` | 改成 false |
+| `/sh gamerule keep_inventory reset` | 取消自定义，恢复跟随全局 |
+
+**谁能改**：家园主人（世界名与本人名字一致）或 OP；其它人执行会被拒绝。
+
+**默认值从哪来**：没设过自定义时，取 `config.yml` 的 `KeepInventory` / `mobGriefing` / `doMobSpawning` / `doFireTick`。
+
+**什么时候生效**：设置后立刻作用在当前世界，并写入家园元数据（单服存 `<家园>.yml` 的 `GameRules` 键，跨服存 MySQL 的 `GameRules` 列）。之后**进家、重启加载世界**都会自动重放，不会因为重启丢失。
+
+**两条兼容说明**
+
+1. 26.2 把 gamerule 改名了（`keepInventory` → `keep_inventory`、`doFireTick` → `fire_spread_radius_around_player`、`doMobSpawning` → `spawn_mobs`/`spawn_monsters`）。插件现在**先写新 ID，失败再退回旧名**，同一份 jar 在 1.20 与 26.2 都能用。
+2. 老的 `/sh mobspawn` 仍然有效，它写的是 `MobSpawn` 字段；若同一家园用 `/sh gamerule spawn_mobs` 设过自定义值，则**以 gamerule 为准**。
 
 ## 1.4 🖥 GUI 菜单系统
 
@@ -239,6 +316,59 @@ adventure/guava 等库均已按 `system` 路径方式引入；首次联网补齐
 ---
 
 # 📜 变更记录
+
+## 2026-10-23 · 家园级 gamerule：`/sh gamerule` + 26.2 改名兼容 + 加载时重放
+
+**背景**：用户实测"家园里 keepInventory 没生效、书掉出来了"。排查发现三件事叠加——
+
+1. `PlayerTeleportListener` 里整段 gamerule 设置被 `CheckIsHome(...)` 包着，而旧版 `CheckIsHome` 大小写敏感（`AIERMIN` vs `selfhomeworld/aiermin`），判断失败 → **keepInventory / mobGriefing / doFireTick 全部跳过**；
+2. 规则只在"创建家园"和"传送进家园"两个时机写，重启后玩家直接登录在原世界（登录不触发传送事件）→ 永远不会被修正；
+3. 26.2 把 gamerule 改名（`doFireTick`、`doMobSpawning` 已不存在），插件里仍在用旧名 → 相关功能实际是空操作。
+
+**改动清单**
+
+| 位置 | 改动 |
+| --- | --- |
+| `com/Util/Util.java` | 新增 `HOME_GAMERULES` 白名单（id / 旧名 / 类型 / config 键）、`findHomeGameRule`、`setGameRuleCompat` / `getGameRuleCompat`（新 ID 优先、失败退回旧名）、`defaultHomeGameRule`、`serializeHomeRules` / `parseHomeRules`、`getHomeGameRule` / `setHomeGameRule`、`applyHomeGameRules` |
+| 同上 | `readHomeField` / `writeHomeField` 增加 `GameRules` 分支；`applyHomeMobSpawn` 改为兼容新旧 ID（同时写 `spawn_mobs` / `spawn_monsters`） |
+| `com/Util/MySQL.java` | 新增 `addGameRulesColumn` / `getGameRules` / `setGameRules`（TEXT 列，列名 `GameRules`）；`initHome` 启动时自动 ALTER |
+| `com/Listeners/PlayerTeleportListener.java` | 整段硬编码 gamerule 替换为 `applyHomeGameRules(world, homeName)` |
+| `com/Listeners/WorldLoadListener.java` | 世界加载（含重启）时也调用 `applyHomeGameRules`，解决"登录不触发传送导致规则丢失" |
+| `com/SelfHome/CommandListener.java` | 创建家园、`/sh reset` 后的规则设置统一收口；新增 `/sh gamerule [规则] [值\|reset]`（owner/OP 可改，默认跟随全局）；`/sh mobspawn` 改用兼容读写；Tab 补全加入 `gamerule` |
+
+**行为对照**
+
+| 场景 | 修复前 | 修复后 |
+| --- | --- | --- |
+| 重启后直接登录家园 | gamerule 保持磁盘旧值（可能是 false） | 世界加载即按家园自定义/config 重放 |
+| 家园里想单独关掉死亡掉落 | 只能改全局 config，影响所有家园 | `/sh gamerule keep_inventory false` |
+| 26.2 上 `/sh mobspawn` | 写 `doMobSpawning`，规则不存在 → 无效 | 写 `spawn_mobs` + `spawn_monsters`，新旧版本都生效 |
+| 火焰蔓延开关 | `doFireTick` 在 26.2 不存在 | 自动映射到 `fire_spread_radius_around_player`（0 / 128） |
+
+## 2026-10-23 · 新增 `/sh delete` 与回城指令 `/sh world`（含 26.2 大小写修复）
+
+**背景**：两个实际遇到的问题——
+
+1. `/sh wholeDelete` 要求站在家园里才能删，而 Paper 26.2 会把世界名小写化（`selfhomeworld/aiermin`），代码里的 `replace("SelfHomeWorld/")` 剥不掉前缀，`CheckIsHome` 又区分大小写，导致"站在自己家里也被判定不是家园"；家园一旦损坏（世界目录丢失）就永远删不掉。
+2. 服务器没装 EssentialsX，`/spawn`、`/back` 都不存在，玩家进了家园世界出不来。
+
+**改动清单**
+
+| 位置 | 改动 |
+| --- | --- |
+| `com/Util/Util.java` | 新增 `stripHomePrefix`（忽略大小写剥前缀、去命名空间、转小写）、`homeNameOf(World)`、`findHomeDataFile`（按名找 playerdata 记录，忽略大小写）；`CheckIsHome` 改为忽略大小写遍历 |
+| `com/SelfHome/CommandListener.java` | 新增 `deleteHome(sender, homeName, actorName, requireInside)` 公用方法；`wholeDelete` 改为调用它（保留"必须在家园内"的旧语义）；新增 `/sh delete [家园名]`，家园外可执行、无参数默认删自己；控制台分支跳过二次确认；确认状态 key 升级为 `玩家\|家园`，确认文本带家园名 |
+| 同上 | 新增 `resolveWorldByName` / `doWorldTeleport` 与 `/sh world [玩家] [世界名]`；Tab 补全加入 `delete`、`world`；顺带修复 `waitDeleteconfirm`/`Deletecooldown` 用错对象、`AfterDeleteDispathCommand` 读错配置键 |
+| `Language/*.yml` | `ConfirmDelete` 加 `<Home>` 占位；新增 `WorldTeleportSuccess`、`WorldTeleportNoPlayer` |
+
+**行为对照**
+
+| 场景 | 修复前 | 修复后 |
+| --- | --- | --- |
+| 站在自己家园里 `/sh wholeDelete` | 26.2 下被判"当前世界不是家园"，删不掉 | 正常删除 |
+| 在家园外想删自己的家 | 必须先 `/sh home` 进去（世界损坏时进不去） | `/sh delete` 直接删 |
+| 玩家困在家园世界 | 没有 `/spawn`、`/back`，只能等管理员 | `/sh world` 回主世界 |
+| 控制台删除损坏的家园 | `admin reset` 受大小写影响失败 | `sh delete <家园名>` 直接删 |
 
 ## 2026-09-08 · Paper 26.2 新存档格式：家园目录删除与重建残留修复
 

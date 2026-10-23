@@ -19,6 +19,7 @@ public class initHome {
             MySQL.addMobSpawnColumn();
             MySQL.addStormColumn();
             MySQL.addThunderingColumn();
+            MySQL.addGameRulesColumn();
         } else {
             File folder = new File(Variable.Tempf);
             File[] arrayOfFile;

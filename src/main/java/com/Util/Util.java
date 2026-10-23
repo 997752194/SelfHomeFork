@@ -146,8 +146,75 @@ public class Util {
         return result;
     }
 
+    /**
+     * 不区分大小写地剥掉家园世界前缀, 返回小写的家园名。
+     * Paper 26.x 会把自定义维度路径强制小写(磁盘为 selfhomeworld/aiermin),
+     * 而配置里的前缀是 SelfHomeWorld/, 直接用 String.replace 剥不掉, 会导致
+     * "站在自己家园里也被判定成不是家园"。
+     */
+    public static String stripHomePrefix(String worldName) {
+        if (worldName == null) {
+            return "";
+        }
+
+        String n = worldName.trim();
+        int idx = n.indexOf(':');
+        if (idx >= 0) {
+            n = n.substring(idx + 1);                       // 去掉 minecraft: 命名空间
+        }
+
+        String prefix = Variable.world_prefix == null ? "" : Variable.world_prefix;
+        if (!prefix.isEmpty() && n.length() >= prefix.length()
+            && n.regionMatches(true, 0, prefix, 0, prefix.length())) {
+            n = n.substring(prefix.length());
+        }
+
+        return n.toLowerCase();
+    }
+
+    /** 取某个世界对应的家园名(小写); 非家园世界会返回世界名本身的小写 */
+    public static String homeNameOf(World world) {
+        return world == null ? "" : stripHomePrefix(world.getName());
+    }
+
+    /** 是否为已存在的家园(不区分大小写) */
     public static boolean CheckIsHome(String name) {
-        return Variable.list_home.contains(name.replace(Variable.world_prefix, ""));
+        String key = stripHomePrefix(name);
+        if (key.isEmpty()) {
+            return false;
+        }
+
+        for (String home : Variable.list_home) {
+            if (home != null && stripHomePrefix(home).equals(key)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** 按家园名找 playerdata 下的记录文件(忽略大小写), 找不到返回 null */
+    public static File findHomeDataFile(String name) {
+        String key = stripHomePrefix(name);
+        File folder = new File(Variable.Tempf);
+        if (!folder.isDirectory()) {
+            return null;
+        }
+
+        File[] files = folder.listFiles();
+        if (files == null) {
+            return null;
+        }
+
+        for (File f : files) {
+            String fn = f.getName();
+            if (fn.toLowerCase().endsWith(".yml")
+                && fn.substring(0, fn.length() - 4).equalsIgnoreCase(key)) {
+                return f;
+            }
+        }
+
+        return null;
     }
 
     public static void deleteFile(File file) {
@@ -535,7 +602,9 @@ public class Util {
             } else if (field.equalsIgnoreCase("storm")) {
                 return MySQL.getStorm(homeName);
             } else if (field.equalsIgnoreCase("thundering")) {
-                return MySQL.getThundering(homeName);
+                return MySQL.getThundering(homeName);            } else if (field.equalsIgnoreCase("GameRules")) {
+                return MySQL.getGameRules(homeName);
+
             }
 
             return "";
@@ -557,7 +626,9 @@ public class Util {
             } else if (field.equalsIgnoreCase("storm")) {
                 MySQL.setStorm(homeName, value);
             } else if (field.equalsIgnoreCase("thundering")) {
-                MySQL.setThundering(homeName, value);
+                MySQL.setThundering(homeName, value);            } else if (field.equalsIgnoreCase("GameRules")) {
+                MySQL.setGameRules(homeName, value);
+
             }
 
             return;
@@ -587,11 +658,193 @@ public class Util {
             enable = Boolean.parseBoolean(stored);
         }
 
-        world.setGameRuleValue("doMobSpawning", enable ? "true" : "false");
+        String v = enable ? "true" : "false";
+        setGameRuleCompat(world, "spawn_mobs", "doMobSpawning", v);
+        setGameRuleCompat(world, "spawn_monsters", "doMobSpawning", v);
     }
 
     public static void setHomeMobSpawn(String homeName, Boolean value) {
         writeHomeField(homeName, "MobSpawn", value == null ? "" : String.valueOf(value));
+    }
+
+    // ===== 家园级 gamerule: 白名单 + 新旧 ID 兼容 + 持久化 =====
+    // 结构: {26.2 新 ID, 旧版本名, 类型(bool/int), config 默认键}
+    // 新增规则只需在这里加一行, 命令/应用/持久化会自动生效。
+
+    public static final String[][] HOME_GAMERULES = new String[][] {
+        {"keep_inventory", "keepInventory", "bool", "KeepInventory"},
+        {"mob_griefing", "mobGriefing", "bool", "mobGriefing"},
+        {"spawn_mobs", "doMobSpawning", "bool", "doMobSpawning"},
+        {"spawn_monsters", "doMobSpawning", "bool", "doMobSpawning"},
+        {"fire_spread_radius_around_player", "doFireTick", "int", "doFireTick"},
+    };
+
+    /** 按 id 找白名单定义, 找不到返回 null */
+    public static String[] findHomeGameRule(String id) {
+        if (id == null) {
+            return null;
+        }
+
+        String key = id.trim().toLowerCase().replace('-', '_');
+        for (String[] def : HOME_GAMERULES) {
+            if (def[0].equalsIgnoreCase(key) || def[1].equalsIgnoreCase(key)) {
+                return def;
+            }
+        }
+
+        return null;
+    }
+
+    /** 兼容读取: 新 ID 有值则用, 否则退回旧名 */
+    public static String getGameRuleCompat(World world, String newId, String legacyId) {
+        if (world == null) {
+            return "";
+        }
+
+        try {
+            String v = world.getGameRuleValue(newId);
+            if (v != null && !v.isEmpty()) {
+                return v;
+            }
+        } catch (Throwable ignored) {
+        }
+
+        if (legacyId != null) {
+            try {
+                String v = world.getGameRuleValue(legacyId);
+                if (v != null) {
+                    return v;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
+        return "";
+    }
+
+    /** 兼容写入: 先试 26.2 新 ID, 失败再试旧名; 都失败返回 false */
+    public static boolean setGameRuleCompat(World world, String newId, String legacyId, String value) {
+        if (world == null || value == null) {
+            return false;
+        }
+
+        try {
+            if (world.setGameRuleValue(newId, value)) {
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+
+        if (legacyId != null) {
+            try {
+                return world.setGameRuleValue(legacyId, value);
+            } catch (Throwable ignored) {
+            }
+        }
+
+        return false;
+    }
+
+    /** 白名单规则的全局默认值(来自 config) */
+    public static String defaultHomeGameRule(String[] def) {
+        if (def == null) {
+            return null;
+        }
+
+        String key = def[3];
+        if ("int".equalsIgnoreCase(def[2])) {
+            if ("doFireTick".equalsIgnoreCase(key)) {
+                return Main.JavaPlugin.getConfig().getBoolean(key, true) ? "128" : "0";
+            }
+
+            return "0";
+        }
+
+        return Main.JavaPlugin.getConfig().getBoolean(key, true) ? "true" : "false";
+    }
+
+    /** 序列化: id=value;id=value */
+    public static String serializeHomeRules(java.util.Map<String, String> map) {
+        StringBuilder sb = new StringBuilder();
+        for (java.util.Map.Entry<String, String> e : map.entrySet()) {
+            if (e.getKey() == null || e.getValue() == null || e.getValue().isEmpty()) {
+                continue;
+            }
+
+            if (sb.length() > 0) {
+                sb.append(';');
+            }
+
+            sb.append(e.getKey()).append('=').append(e.getValue());
+        }
+
+        return sb.toString();
+    }
+
+    public static java.util.Map<String, String> parseHomeRules(String raw) {
+        java.util.Map<String, String> map = new java.util.LinkedHashMap<>();
+        if (raw == null || raw.isEmpty()) {
+            return map;
+        }
+
+        for (String part : raw.split(";")) {
+            String p = part.trim();
+            int idx = p.indexOf('=');
+            if (idx <= 0) {
+                continue;
+            }
+
+            String id = p.substring(0, idx).trim().toLowerCase();
+            String val = p.substring(idx + 1).trim();
+            if (!id.isEmpty() && !val.isEmpty()) {
+                map.put(id, val);
+            }
+        }
+
+        return map;
+    }
+
+    /** 读取该家园对某条规则的自定义值; 未自定义返回 "" */
+    public static String getHomeGameRule(String homeName, String id) {
+        java.util.Map<String, String> map = parseHomeRules(readHomeField(homeName, "GameRules"));
+        String v = map.get(id == null ? "" : id.toLowerCase());
+        return v == null ? "" : v;
+    }
+
+    /** 写入(或清除, value 传空)某条规则的自定义值 */
+    public static void setHomeGameRule(String homeName, String id, String value) {
+        java.util.Map<String, String> map = parseHomeRules(readHomeField(homeName, "GameRules"));
+        if (value == null || value.isEmpty()) {
+            map.remove(id == null ? "" : id.toLowerCase());
+        } else {
+            map.put(id.toLowerCase(), value);
+        }
+
+        writeHomeField(homeName, "GameRules", serializeHomeRules(map));
+    }
+
+    /** 把家园的规则应用到世界(未自定义的走 config 默认) */
+    public static void applyHomeGameRules(World world, String homeName) {
+        if (world == null || homeName == null) {
+            return;
+        }
+
+        java.util.Map<String, String> custom = parseHomeRules(readHomeField(homeName, "GameRules"));
+        for (String[] def : HOME_GAMERULES) {
+            String val = custom.get(def[0]);
+            if ((val == null || val.isEmpty()) && def[0].startsWith("spawn_")) {
+                String mob = readHomeField(homeName, "MobSpawn");   // 兼容 /sh mobspawn
+                if (mob != null && !mob.isEmpty()) {
+                    val = mob;
+                }
+            }
+
+            if (val == null || val.isEmpty()) {
+                val = defaultHomeGameRule(def);
+            }
+
+            setGameRuleCompat(world, def[0], def[1], val);
+        }
     }
 
     public static void applyHomeWeather(World world, String homeName) {

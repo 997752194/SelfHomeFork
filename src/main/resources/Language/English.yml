@@ -466,3 +466,5 @@ InviteGuiLores:
 TrustGuiLores:
   - "§6 [left button] -> §d Add Trust List"
   - "§6 [right click] -> §d remove trust list"
+WorldTeleportSuccess: "&8[&6SelfHomeMain&8] &aTeleported <Player> to world <World>."
+WorldTeleportNoPlayer: "&8[&6SelfHomeMain&8] &cConsole must specify a player: /sh world <player> [world]"

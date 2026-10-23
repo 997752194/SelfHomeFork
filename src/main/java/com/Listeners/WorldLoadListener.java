@@ -70,6 +70,8 @@ public class WorldLoadListener implements Listener {
         }
 
         Variable.create_list_home.remove(worldName);
+        Util.applyHomeGameRules(world, Util.homeNameOf(world));   // 重启/加载后也应用, 避免只在传送时生效
+
 
         world.setKeepSpawnInMemory(Main.JavaPlugin.getConfig().getBoolean("KeepSpawnInMemory"));
         Location loc = world.getHighestBlockAt(world.getSpawnLocation()).getLocation();

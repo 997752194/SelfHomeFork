@@ -37,27 +37,10 @@ public class PlayerTeleportListener implements Listener {
             }
         }
 
-        if (Util.CheckIsHome(event.getTo().getWorld().getName().replace(Variable.world_prefix, ""))) {
-            if (!Main.JavaPlugin.getConfig().getBoolean("KeepInventory")) {
-                event.getTo().getWorld().setGameRuleValue("keepInventory", "false");
-            } else if (Main.JavaPlugin.getConfig().getBoolean("KeepInventory")) {
-                event.getTo().getWorld().setGameRuleValue("keepInventory", "true");
-            }
+        if (Util.CheckIsHome(event.getTo().getWorld().getName())) {
+            String homeName = Util.homeNameOf(event.getTo().getWorld());
+            Util.applyHomeGameRules(event.getTo().getWorld(), homeName);
 
-            // doMobSpawning: 家园已自定义(MobSpawn 元数据)时按其值应用, 否则沿用 config 默认
-            Util.applyHomeMobSpawn(event.getTo().getWorld(), world.getName().replace(Variable.world_prefix, ""));
-
-            if (!Main.JavaPlugin.getConfig().getBoolean("mobGriefing")) {
-                event.getTo().getWorld().setGameRuleValue("mobGriefing", "false");
-            } else if (Main.JavaPlugin.getConfig().getBoolean("mobGriefing")) {
-                event.getTo().getWorld().setGameRuleValue("mobGriefing", "true");
-            }
-
-            if (!Main.JavaPlugin.getConfig().getBoolean("doFireTick")) {
-                event.getTo().getWorld().setGameRuleValue("doFireTick", "false");
-            } else if (Main.JavaPlugin.getConfig().getBoolean("doFireTick")) {
-                event.getTo().getWorld().setGameRuleValue("doFireTick", "true");
-            }
 
             final String name = world.getName().replace(Variable.world_prefix, "");
             Player p = event.getPlayer();

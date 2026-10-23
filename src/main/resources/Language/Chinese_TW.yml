@@ -466,3 +466,5 @@ InviteGuiLores:
 TrustGuiLores:
   - "§6[左鍵] -> §d增加信任名單"
   - "§6[右鍵] -> §d移除信任名單"
+WorldTeleportSuccess: "§8[§6SelfHomeMain§8] §a已將 <Player> 傳送到世界 <World>。"
+WorldTeleportNoPlayer: "§8[§6SelfHomeMain§8] §c後台執行請指定玩家: /sh world <玩家> [世界名]"
