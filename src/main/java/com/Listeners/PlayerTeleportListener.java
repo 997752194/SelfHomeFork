@@ -37,7 +37,7 @@ public class PlayerTeleportListener implements Listener {
             }
         }
 
-        if (Util.CheckIsHome(event.getTo().getWorld().getName())) {
+        if (Util.isHomeWorld(event.getTo().getWorld())) {
             String homeName = Util.homeNameOf(event.getTo().getWorld());
             Util.applyHomeGameRules(event.getTo().getWorld(), homeName);
 

@@ -3,9 +3,11 @@ package com.Listeners;
 import com.SelfHome.Main;
 import com.SelfHome.Variable;
 import com.Util.MySQL;
+import com.Util.Util;
 import java.io.File;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -18,33 +20,35 @@ public class PlayerRespawnListener implements Listener {
         if (Main.JavaPlugin.getConfig().getBoolean("EnableAutoRespawnInHome")) {
             if (Variable.wait_to_spawn_home.containsKey(event.getPlayer().getName())) {
                 String worldname = Variable.wait_to_spawn_home.get(event.getPlayer().getName()).replace(Variable.world_prefix, "");
-                final Location loc = Bukkit.getWorld(Variable.world_prefix + worldname).getSpawnLocation();
+                World world = Bukkit.getWorld(Variable.world_prefix + worldname);
+                if (world == null) {
+                    Variable.wait_to_spawn_home.remove(event.getPlayer().getName());
+                    return;
+                }
+
+                Location loc = world.getSpawnLocation();
                 if (Variable.bungee) {
-                    Double X = Double.valueOf(MySQL.getX(worldname));
-                    Double Y = Double.valueOf(MySQL.getY(worldname));
-                    Double Z = Double.valueOf(MySQL.getZ(worldname));
-                    loc.setX(X);
-                    loc.setY(Y);
-                    loc.setZ(Z);
-                    event.setRespawnLocation(loc);
-                    (new BukkitRunnable() {
-                        public void run() {
-                            event.getPlayer().teleport(loc);
-                        }
-                    }).runTaskLater(Main.JavaPlugin, 5L);
+                    loc.setX(Double.valueOf(MySQL.getX(worldname)));
+                    loc.setY(Double.valueOf(MySQL.getY(worldname)));
+                    loc.setZ(Double.valueOf(MySQL.getZ(worldname)));
                 } else {
                     File f2 = new File(Variable.Tempf, String.valueOf(worldname) + ".yml");
                     YamlConfiguration yamlConfiguration = YamlConfiguration.loadConfiguration(f2);
                     loc.setX(yamlConfiguration.getDouble("X"));
                     loc.setY(yamlConfiguration.getDouble("Y"));
                     loc.setZ(yamlConfiguration.getDouble("Z"));
-                    event.setRespawnLocation(loc);
-                    (new BukkitRunnable() {
-                        public void run() {
-                            event.getPlayer().teleport(loc);
-                        }
-                    }).runTaskLater(Main.JavaPlugin, 5L);
                 }
+
+                // 重生前同样做落点检查(兼容 1.16 高度范围), 确认安全后再放人
+                boolean protect = Main.JavaPlugin.getConfig().getBoolean("EnableSpawnProtection");
+                Util.HomeSafeLocation safe = Util.ensureSafeHomeLocation(world, loc, protect);
+                final Location respawnLoc = safe != null && safe.location != null ? safe.location : loc;
+                event.setRespawnLocation(respawnLoc);
+                (new BukkitRunnable() {
+                    public void run() {
+                        Util.teleportHomeSafely(event.getPlayer(), respawnLoc, true);
+                    }
+                }).runTaskLater(Main.JavaPlugin, 5L);
 
                 Variable.wait_to_spawn_home.remove(event.getPlayer().getName());
             }

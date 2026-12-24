@@ -188,6 +188,7 @@ public class Main extends JavaPlugin implements PluginMessageListener {
             JavaPlugin.saveResource("Language" + Variable.file_loc_prefix + "English.yml", false);
         }
         reloadConfig();
+        Util.refreshSpawnHazardCache();
         Variable.Lang_YML = YamlConfiguration.loadConfiguration(
             new File(
                 JavaPlugin.getDataFolder()
@@ -384,6 +385,7 @@ public class Main extends JavaPlugin implements PluginMessageListener {
 
         JavaPlugin.saveDefaultConfig();
         JavaPlugin.reloadConfig();
+        Util.refreshSpawnHazardCache();
         if (!new File(JavaPlugin.getDataFolder() + Variable.file_loc_prefix + "GUI.yml").exists()) {
             JavaPlugin.saveResource("GUI.yml", false);
         }

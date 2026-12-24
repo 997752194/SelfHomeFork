@@ -65,7 +65,7 @@ public class WorldLoadListener implements Listener {
             }
         }
 
-        if (!Util.CheckIsHome(worldName) && !check_is_home && !Variable.create_list_home.contains(worldName)) {
+        if (!Util.isHomeWorld(world) && !check_is_home && !Variable.create_list_home.contains(worldName)) {
             return;
         }
 
@@ -74,11 +74,10 @@ public class WorldLoadListener implements Listener {
 
 
         world.setKeepSpawnInMemory(Main.JavaPlugin.getConfig().getBoolean("KeepSpawnInMemory"));
-        Location loc = world.getHighestBlockAt(world.getSpawnLocation()).getLocation();
-        if (!Bukkit.getVersion().contains("1.7.10") && !Bukkit.getVersion().contains("1.7.2")) {
-            world.setSpawnLocation(loc);
-        } else {
-            world.setSpawnLocation((int)loc.getX(), (int)loc.getY(), (int)loc.getZ());
-        }
+        // 出生点检查: 扫描真实方块柱并修正高度(兼容 1.16 的 0~255 高度范围, 避免刚建家时出生区块未就绪导致出生点落在虚空)
+        boolean protect = Main.JavaPlugin.getConfig().getBoolean("EnableSpawnProtection");
+        Util.HomeSafeLocation safe = Util.ensureSafeHomeLocation(world, world.getSpawnLocation(), protect);
+        Location loc = safe != null && safe.location != null ? safe.location : world.getSpawnLocation();
+        Util.setWorldSpawnCompat(world, loc);
     }
 }

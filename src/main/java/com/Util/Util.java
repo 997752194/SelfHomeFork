@@ -20,6 +20,7 @@ import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -64,8 +65,473 @@ public class Util {
         return loc;
     }
 
+    /** 兼容 1.16: 除普通 AIR 外, 1.13+ 的 CAVE_AIR / VOID_AIR 同样视为空 */
+    public static boolean isAirMaterial(Material material) {
+        if (material == null || material == Material.AIR) {
+            return true;
+        }
+
+        String name = material.name();
+        return "CAVE_AIR".equals(name) || "VOID_AIR".equals(name);
+    }
+
+    public static boolean isAirBlock(Block block) {
+        return block == null || isAirMaterial(block.getType());
+    }
+
+    public static boolean isPassableBlock(Block block) {
+        if (block == null) {
+            return true;
+        }
+
+        try {
+            return block.isPassable();
+        } catch (Throwable ignored) {
+            return !block.getType().isSolid();
+        }
+    }
+
+    /** 世界最低可建造高度: 1.17+ 反射兼容, 1.16 及以下无 getMinHeight 时返回 0 */
+    public static int getWorldMinYCompat(World world) {
+        if (world == null) {
+            return 0;
+        }
+
+        try {
+            return world.getMinHeight();
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    /** 世界最高高度(不含): 1.17+ 反射兼容, 1.16 及以下无 getMaxHeight 时返回 256 */
+    public static int getWorldMaxYCompat(World world) {
+        if (world == null) {
+            return 256;
+        }
+
+        try {
+            return world.getMaxHeight();
+        } catch (Throwable ignored) {
+            return 256;
+        }
+    }
+
+    private static boolean isSolidAt(World world, int x, int y, int z) {
+        try {
+            Block block = world.getBlockAt(x, y, z);
+            return !isAirMaterial(block.getType()) && block.getType().isSolid();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    // ===== 出生点危险方块名单: 配置文件为准, 缺失/非法时用内置默认兜底 =====
+    private static final java.util.List<String> DEFAULT_SPAWN_HAZARD_BLOCKS = java.util.Arrays.asList(
+        "LAVA", "MAGMA_BLOCK", "FIRE", "SOUL_FIRE", "CACTUS", "WATER"
+    );
+    private static final int SAFE_SEARCH_RADIUS = 3;
+    private static volatile java.util.Set<String> spawnHazardCache = null;
+
+    private static void addNormalizedHazard(java.util.Set<String> set, String raw) {
+        if (raw == null) {
+            return;
+        }
+
+        String s = raw.trim();
+        int idx = s.indexOf(':');
+        if (idx >= 0) {
+            s = s.substring(idx + 1);
+        }
+
+        s = s.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!s.isEmpty()) {
+            set.add(s);
+        }
+    }
+
+    /** 重新读取 config.SpawnHazardBlocks: 键缺失/填 default/格式非法 -> 默认名单; 显式空列表 -> 不拦任何方块 */
+    public static void refreshSpawnHazardCache() {
+        java.util.Set<String> set = new java.util.HashSet<>();
+        try {
+            org.bukkit.configuration.file.FileConfiguration cfg = Main.JavaPlugin != null ? Main.JavaPlugin.getConfig() : null;
+            if (cfg == null || !cfg.contains("SpawnHazardBlocks")) {
+                set.addAll(DEFAULT_SPAWN_HAZARD_BLOCKS);
+            } else {
+                Object raw = cfg.get("SpawnHazardBlocks");
+                if (raw instanceof String) {
+                    String s = ((String)raw).trim();
+                    if (s.isEmpty() || "default".equalsIgnoreCase(s)) {
+                        set.addAll(DEFAULT_SPAWN_HAZARD_BLOCKS);
+                    } else {
+                        for (String part : s.split(",")) {
+                            addNormalizedHazard(set, part);
+                        }
+                    }
+                } else if (raw instanceof java.util.List) {
+                    java.util.List<?> list = (java.util.List<?>) raw;
+                    if (!list.isEmpty()) {
+                        boolean useDefault = false;
+                        for (Object o : list) {
+                            if (o != null && "default".equalsIgnoreCase(String.valueOf(o).trim())) {
+                                useDefault = true;
+                                break;
+                            }
+                        }
+
+                        if (useDefault) {
+                            set.addAll(DEFAULT_SPAWN_HAZARD_BLOCKS);
+                        } else {
+                            for (Object o : list) {
+                                addNormalizedHazard(set, o == null ? null : String.valueOf(o));
+                            }
+                        }
+                    }
+                } else {
+                    set.addAll(DEFAULT_SPAWN_HAZARD_BLOCKS);
+                }
+            }
+        } catch (Throwable ignored) {
+            set.addAll(DEFAULT_SPAWN_HAZARD_BLOCKS);
+        }
+
+        spawnHazardCache = set;
+    }
+
+    public static java.util.Set<String> getSpawnHazardBlocks() {
+        java.util.Set<String> cache = spawnHazardCache;
+        if (cache == null) {
+            refreshSpawnHazardCache();
+            cache = spawnHazardCache;
+        }
+
+        return cache == null ? java.util.Collections.emptySet() : cache;
+    }
+
+    public static boolean isHazardMaterial(Material material) {
+        if (material == null) {
+            return false;
+        }
+
+        String name = material.name();
+        int idx = name.indexOf(':');
+        if (idx >= 0) {
+            name = name.substring(idx + 1);
+        }
+
+        return getSpawnHazardBlocks().contains(name.trim().toUpperCase(java.util.Locale.ROOT));
+    }
+
+    private static boolean isHazardAt(World world, int x, int y, int z) {
+        try {
+            return isHazardMaterial(world.getBlockAt(x, y, z).getType());
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** 最终验收闸门: 高度合法 + 脚/头顶非实心非危险 + 脚下是实心且非危险地板 */
+    public static boolean isSafeStandLocation(World world, int x, int y, int z) {
+        if (world == null) {
+            return false;
+        }
+
+        int minY = getWorldMinYCompat(world);
+        int maxY = getWorldMaxYCompat(world);
+        if (y < minY + 1 || y > maxY - 2) {
+            return false;
+        }
+
+        if (isSolidAt(world, x, y, z) || isHazardAt(world, x, y, z)) {
+            return false;
+        }
+
+        if (isSolidAt(world, x, y + 1, z) || isHazardAt(world, x, y + 1, z)) {
+            return false;
+        }
+
+        if (!isSolidAt(world, x, y - 1, z) || isHazardAt(world, x, y - 1, z)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private static void ensureHomeChunk(World world, int x, int z) {
+        try {
+            world.getChunkAt(x >> 4, z >> 4);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 在某根柱子按"目标高度优先(目标本身 → 向上 → 向下)"寻找通过最终验收的落脚 Y。
+     * 找不到返回 Integer.MIN_VALUE。
+     */
+    private static int findSafeStandY(World world, int x, int z, int preferredY) {
+        int minY = getWorldMinYCompat(world);
+        int maxY = getWorldMaxYCompat(world);
+        int safeMin = minY + 1;
+        int safeMax = maxY - 2;
+        if (safeMax < safeMin) {
+            return Integer.MIN_VALUE;
+        }
+
+        int startY = preferredY;
+        if (startY < safeMin) {
+            startY = safeMin;
+        }
+
+        if (startY > safeMax) {
+            startY = safeMax;
+        }
+
+        if (isSafeStandLocation(world, x, startY, z)) {
+            return startY;
+        }
+
+        for (int y = startY + 1; y <= safeMax; y++) {
+            if (isSafeStandLocation(world, x, y, z)) {
+                return y;
+            }
+        }
+
+        for (int y = startY - 1; y >= safeMin; y--) {
+            if (isSafeStandLocation(world, x, y, z)) {
+                return y;
+            }
+        }
+
+        return Integer.MIN_VALUE;
+    }
+
+    private static int choosePlatformY(World world, int targetY, int minY, int maxY) {
+        int safeY = targetY;
+        if (safeY < minY + 2 || safeY > maxY - 2) {
+            try {
+                safeY = (int)Math.floor(world.getSpawnLocation().getY());
+            } catch (Throwable ignored) {
+            }
+        }
+
+        if (safeY < minY + 2) {
+            safeY = 64;
+        }
+
+        if (safeY < minY + 2) {
+            safeY = minY + 2;
+        }
+
+        if (safeY > maxY - 2) {
+            safeY = maxY - 2;
+        }
+
+        return safeY;
+    }
+
+    /** 在 (x,z) 的 safeY 处垫玻璃并清理脚/头顶危险或实心方块; 返回最终验收是否通过 */
+    private static boolean placePlatformAt(World world, int x, int z, int safeY) {
+        try {
+            ensureHomeChunk(world, x, z);
+            int floorY = safeY - 1;
+            if (!isSolidAt(world, x, floorY, z) || isHazardAt(world, x, floorY, z)) {
+                world.getBlockAt(x, floorY, z).setType(Material.GLASS);
+            }
+
+            if (isSolidAt(world, x, safeY, z) || isHazardAt(world, x, safeY, z)) {
+                world.getBlockAt(x, safeY, z).setType(Material.AIR);
+            }
+
+            if (isSolidAt(world, x, safeY + 1, z) || isHazardAt(world, x, safeY + 1, z)) {
+                world.getBlockAt(x, safeY + 1, z).setType(Material.AIR);
+            }
+        } catch (Throwable ignored) {
+        }
+
+        return isSafeStandLocation(world, x, safeY, z);
+    }
+
+    /**
+     * 从世界最高处向下扫描 (x,z) 所在方块柱, 返回最高的实心方块 Y; 整列没有实心方块(虚空)返回 Integer.MIN_VALUE。
+     * 扫描前主动加载/生成区块, 避免 1.16 首次建家时出生区块未就绪、高度图返回 0 的问题。
+     */
+    public static int findTopSolidY(World world, int x, int z) {
+        if (world == null) {
+            return Integer.MIN_VALUE;
+        }
+
+        try {
+            world.getChunkAt(x >> 4, z >> 4);
+        } catch (Throwable ignored) {
+        }
+
+        int maxY = getWorldMaxYCompat(world);
+        int minY = getWorldMinYCompat(world);
+        for (int y = maxY - 1; y >= minY; y--) {
+            if (isSolidAt(world, x, y, z)) {
+                return y;
+            }
+        }
+
+        return Integer.MIN_VALUE;
+    }
+
+    public static class HomeSafeLocation {
+        public final Location location;
+        public final boolean placedPlatform;
+        public final boolean corrected;
+
+        public HomeSafeLocation(Location location, boolean placedPlatform, boolean corrected) {
+            this.location = location;
+            this.placedPlatform = placedPlatform;
+            this.corrected = corrected;
+        }
+    }
+
+    /**
+     * 把落点修正为安全可站立位置(传入 Location 不会被修改, 保留朝向):
+     * 候选顺序: 本柱就近(目标→向上→向下) → 近邻柱(半径 1~3 圈) → 世界出生点 → 垫玻璃。
+     * 每个候选都必须通过 isSafeStandLocation 最终验收; 危险方块(岩浆/水/火/仙人掌等)按配置文件为准、默认兜底。
+     * 高度范围按版本兼容: 1.16 为 0~255(y < 0 自动收回有效范围), 1.18+ 为 -64~319。
+     */
+    public static HomeSafeLocation ensureSafeHomeLocation(World world, Location requested, boolean placePlatform) {
+        if (world == null) {
+            return new HomeSafeLocation(requested, false, false);
+        }
+
+        Location source = requested == null ? world.getSpawnLocation() : requested;
+        if (source == null) {
+            return new HomeSafeLocation(null, false, false);
+        }
+
+        Location loc = source.clone();
+        if (loc.getWorld() == null) {
+            loc.setWorld(world);
+        }
+
+        int x = (int)Math.floor(loc.getX());
+        int z = (int)Math.floor(loc.getZ());
+        int minY = getWorldMinYCompat(world);
+        int maxY = getWorldMaxYCompat(world);
+        int targetY = (int)Math.floor(loc.getY());
+
+        int safeMin = minY + 1;
+        int safeMax = maxY - 2;
+        if (safeMax < safeMin) {
+            safeMax = safeMin;
+        }
+
+        int startY = targetY;
+        if (startY < safeMin) {
+            startY = safeMin;
+        }
+
+        if (startY > safeMax) {
+            startY = safeMax;
+        }
+
+        ensureHomeChunk(world, x, z);
+
+        // 1. 本柱就近寻找
+        int sameY = findSafeStandY(world, x, z, startY);
+        if (sameY != Integer.MIN_VALUE) {
+            loc.setY(sameY);
+            return new HomeSafeLocation(loc, false, sameY != targetY);
+        }
+
+        // 2. 近邻柱: 以目标为中心一圈一圈向外找(避免整列实心顶到世界顶时无处可放)
+        for (int radius = 1; radius <= SAFE_SEARCH_RADIUS; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                        continue;
+                    }
+
+                    int cx = x + dx;
+                    int cz = z + dz;
+                    ensureHomeChunk(world, cx, cz);
+                    int cy = findSafeStandY(world, cx, cz, startY);
+                    if (cy != Integer.MIN_VALUE) {
+                        loc.setX(cx + 0.5);
+                        loc.setZ(cz + 0.5);
+                        loc.setY(cy);
+                        return new HomeSafeLocation(loc, false, true);
+                    }
+                }
+            }
+        }
+
+        // 3. 退回世界出生点所在柱
+        Location spawn = world.getSpawnLocation();
+        if (spawn != null) {
+            int sx = (int)Math.floor(spawn.getX());
+            int sz = (int)Math.floor(spawn.getZ());
+            ensureHomeChunk(world, sx, sz);
+            int sy = findSafeStandY(world, sx, sz, (int)Math.floor(spawn.getY()));
+            if (sy != Integer.MIN_VALUE) {
+                loc.setX(sx + 0.5);
+                loc.setZ(sz + 0.5);
+                loc.setY(sy);
+                return new HomeSafeLocation(loc, false, true);
+            }
+        }
+
+        // 4. 实在找不到安全站位: 开启保护时在原位置垫玻璃并清理危险/实心方块
+        if (placePlatform) {
+            int safeY = choosePlatformY(world, targetY, minY, maxY);
+            if (placePlatformAt(world, x, z, safeY)) {
+                loc.setY(safeY);
+                return new HomeSafeLocation(loc, true, true);
+            }
+        }
+
+        // 5. 保护关闭且无安全点: 至少把高度收回当前版本合法范围
+        loc.setY(startY);
+        return new HomeSafeLocation(loc, false, startY != targetY);
+    }
+
     public static Location getNotAir(Location loc) {
-        return loc;
+        if (loc == null || loc.getWorld() == null) {
+            return loc;
+        }
+
+        HomeSafeLocation safe = ensureSafeHomeLocation(loc.getWorld(), loc, true);
+        return safe != null && safe.location != null ? safe.location : loc;
+    }
+
+    /** 出生点检查通过后再传送玩家进家园世界(保留朝向); 垫平台时发送提示 */
+    public static boolean teleportHomeSafely(Player player, Location target, boolean notify) {
+        if (player == null || target == null || target.getWorld() == null) {
+            return false;
+        }
+
+        boolean protect = Main.JavaPlugin.getConfig().getBoolean("EnableSpawnProtection");
+        HomeSafeLocation safe = ensureSafeHomeLocation(target.getWorld(), target, protect);
+        if (safe == null || safe.location == null) {
+            return false;
+        }
+
+        if (notify && safe.placedPlatform) {
+            String message = Variable.Lang_YML.getString("SpawnProtection");
+            if (message != null) {
+                player.sendMessage(message);
+            }
+        }
+
+        return player.teleport(safe.location);
+    }
+
+    /** 按版本兼容写入世界出生点(1.7.10/1.7.2 用 int 重载) */
+    public static void setWorldSpawnCompat(World world, Location loc) {
+        if (world == null || loc == null) {
+            return;
+        }
+
+        if (!Bukkit.getVersion().contains("1.7.10") && !Bukkit.getVersion().contains("1.7.2")) {
+            world.setSpawnLocation(loc);
+        } else {
+            world.setSpawnLocation((int)loc.getX(), (int)loc.getY(), (int)loc.getZ());
+        }
     }
 
     public static List<Chunk> getchunkmap(Location loc1, Location loc2, Location loc3, Location loc4) {
@@ -188,6 +654,37 @@ public class Util {
             if (home != null && stripHomePrefix(home).equals(key)) {
                 return true;
             }
+        }
+
+        return false;
+    }
+
+    /** 立即把家园登记进缓存名单(不等 5 秒定时刷新), 解决首次进家时判定不到新家的问题 */
+    public static void registerHome(String homeName) {
+        String key = stripHomePrefix(homeName);
+        if (key.isEmpty()) {
+            return;
+        }
+
+        if (!CheckIsHome(key)) {
+            Variable.list_home.add(key);
+        }
+    }
+
+    /** 事件热路径使用: 先查缓存名单; 单服下兜底看 playerdata 有无该家园存档(有则顺手登记) */
+    public static boolean isHomeWorld(World world) {
+        if (world == null) {
+            return false;
+        }
+
+        String worldName = world.getName();
+        if (CheckIsHome(worldName)) {
+            return true;
+        }
+
+        if (!Variable.bungee && findHomeDataFile(stripHomePrefix(worldName)) != null) {
+            registerHome(worldName);
+            return true;
         }
 
         return false;

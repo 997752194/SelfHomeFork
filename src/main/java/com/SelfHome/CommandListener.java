@@ -81,11 +81,13 @@ public class CommandListener implements CommandExecutor, TabExecutor {
         );
         templateSpawn.getChunk().load();
 
-        boolean outsideWorld = templateSpawn.getY() < world.getMinHeight() || templateSpawn.getY() + 1 >= world.getMaxHeight();
+        int minY = Util.getWorldMinYCompat(world);
+        int maxY = Util.getWorldMaxYCompat(world);
+        boolean outsideWorld = templateSpawn.getY() < minY || templateSpawn.getY() + 1 >= maxY;
         boolean blocked = !outsideWorld
-            && (!templateSpawn.getBlock().isPassable()
-                || !templateSpawn.clone().add(0.0, 1.0, 0.0).getBlock().isPassable()
-                || templateSpawn.clone().subtract(0.0, 1.0, 0.0).getBlock().isPassable());
+            && (!Util.isPassableBlock(templateSpawn.getBlock())
+                || !Util.isPassableBlock(templateSpawn.clone().add(0.0, 1.0, 0.0).getBlock())
+                || Util.isPassableBlock(templateSpawn.clone().subtract(0.0, 1.0, 0.0).getBlock()));
         if (outsideWorld || blocked) {
             Main.JavaPlugin
                 .getLogger()
@@ -215,6 +217,8 @@ public class CommandListener implements CommandExecutor, TabExecutor {
             return;
         }
 
+        Util.registerHome(ownerName);
+
         // 1. 世界状态快照(MobSpawn 当前生效值 / 天气雨雷) -> 元数据(yml 或 MySQL)
         Util.setHomeMobSpawn(ownerName, Boolean.valueOf(Util.getGameRuleCompat(oldWorld, "spawn_mobs", "doMobSpawning")));
         Util.snapshotHomeWeather(ownerName, oldWorld);
@@ -291,7 +295,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
 
         Player ownerP = Bukkit.getPlayerExact(ownerName);
         if (ownerP != null && ownerP.isOnline()) {
-            ownerP.teleport(world.getSpawnLocation());
+            Util.teleportHomeSafely(ownerP, world.getSpawnLocation(), true);
         }
     }
 
@@ -614,7 +618,11 @@ public class CommandListener implements CommandExecutor, TabExecutor {
             return false;
         }
 
-        target.teleport(world.getSpawnLocation());
+        if (Util.isHomeWorld(world)) {
+            Util.teleportHomeSafely(target, world.getSpawnLocation(), true);
+        } else {
+            target.teleport(world.getSpawnLocation());
+        }
 
         String tip = Variable.Lang_YML.getString("WorldTeleportSuccess");
         if (tip == null || tip.isEmpty()) {
@@ -1429,9 +1437,9 @@ public class CommandListener implements CommandExecutor, TabExecutor {
             Bukkit.createWorld(creator);
             sender.sendMessage("Loaded the World: " + args[2]);
             World world = Bukkit.getWorld(args[2]);
-            if (sender instanceof Player) {
+            if (sender instanceof Player && world != null) {
                 Player p = (Player)sender;
-                p.teleport(world.getSpawnLocation());
+                Util.teleportHomeSafely(p, world.getSpawnLocation(), true);
                 p.sendMessage(Variable.Lang_YML.getString("WorldTeleport"));
             }
 
@@ -1459,7 +1467,9 @@ public class CommandListener implements CommandExecutor, TabExecutor {
             if (sender instanceof Player) {
                 Player p = (Player)sender;
                 World world = Bukkit.getWorld(args[2]);
-                p.teleport(world.getSpawnLocation());
+                if (world != null) {
+                    Util.teleportHomeSafely(p, world.getSpawnLocation(), true);
+                }
                 p.sendMessage(Variable.Lang_YML.getString("WorldTeleport"));
             }
 
@@ -2072,6 +2082,16 @@ public class CommandListener implements CommandExecutor, TabExecutor {
 
                     World world = Bukkit.getWorld(Variable.world_prefix + args[2]);
                     Location homeSpawn = configureTemplateSpawn(v, world);
+                    if (world != null) {
+                        Util.HomeSafeLocation safe = Util.ensureSafeHomeLocation(
+                            world, homeSpawn, Main.JavaPlugin.getConfig().getBoolean("EnableSpawnProtection")
+                        );
+                        if (safe != null && safe.location != null) {
+                            homeSpawn = safe.location;
+                            Util.setWorldSpawnCompat(world, homeSpawn);
+                        }
+                    }
+
                     if (Variable.hook_multiverseCore) {
                         configureMultiverseWorld(Variable.world_prefix + args[2]);
                     }
@@ -2102,6 +2122,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                             "",
                             ""
                         );
+                        Util.registerHome(args[2]);
                     } else {
                         File f2 = new File(Variable.Tempf, String.valueOf(args[2]) + ".yml");
                         if (f2.exists()) {
@@ -2195,6 +2216,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                             e.printStackTrace();
                         }
 
+                        Util.registerHome(args[2]);
                         if (Main.JavaPlugin.getConfig().getInt("MaxSpawnMonstersAmount") != -1) {
                             world.setMonsterSpawnLimit(Main.JavaPlugin.getConfig().getInt("MaxSpawnMonstersAmount"));
                         }
@@ -5667,6 +5689,15 @@ public class CommandListener implements CommandExecutor, TabExecutor {
 
                                                         World world = Bukkit.getWorld(Variable.world_prefix + p.getName());
                                                         Location homeSpawn = configureTemplateSpawn(v, world);
+                                                        if (world != null) {
+                                                            Util.HomeSafeLocation safe = Util.ensureSafeHomeLocation(
+                                                                world, homeSpawn, Main.JavaPlugin.getConfig().getBoolean("EnableSpawnProtection")
+                                                            );
+                                                            if (safe != null && safe.location != null) {
+                                                                homeSpawn = safe.location;
+                                                                Util.setWorldSpawnCompat(world, homeSpawn);
+                                                            }
+                                                        }
                                                         if (Variable.hook_multiverseCore) {
                                                             configureMultiverseWorld(Variable.world_prefix + p.getName());
                                                         }
@@ -5701,6 +5732,7 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                                                                 "",
                                                                 ""
                                                             );
+                                                            Util.registerHome(p.getName());
                                                             if (Main.JavaPlugin.getConfig().getBoolean("ClearInventoryBeforeCreate")) {
                                                                 p.getInventory().clear();
                                                                 p.sendMessage(Variable.Lang_YML.getString("ClearInventoryBeforeCreate"));
@@ -5842,9 +5874,9 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                                                                 e.printStackTrace();
                                                             }
 
-                                                            Bukkit.dispatchCommand(p, "sh h");
-                                                            Location correctedSpawn = homeSpawn.clone();
-                                                            Bukkit.getScheduler().runTaskLater(Main.JavaPlugin, () -> p.teleport(correctedSpawn), 1L);
+                                                            Util.registerHome(p.getName());
+                                                            final Location correctedSpawn = homeSpawn != null ? homeSpawn.clone() : p.getLocation().clone();
+                                                            Bukkit.getScheduler().runTaskLater(Main.JavaPlugin, () -> Util.teleportHomeSafely(p, correctedSpawn, true), 1L);
                                                             /* excluded FirstBorderShaped */
                                                             if (Main.JavaPlugin.getConfig().getBoolean("ClearInventoryBeforeCreate")) {
                                                                 p.getInventory().clear();
@@ -6935,11 +6967,10 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                                         Bukkit.createWorld(creator);
                                         world = Bukkit.getWorld(Variable.world_prefix + args[1]);
                                         Location loc = world.getSpawnLocation();
-                                        loc = Util.getNotAir(loc);
                                         loc.setX(Double.valueOf(MySQL.getX(args[1])));
                                         loc.setY(Double.valueOf(MySQL.getY(args[1])));
                                         loc.setZ(Double.valueOf(MySQL.getZ(args[1])));
-                                        p.teleport(loc);
+                                        Util.teleportHomeSafely(p, loc, true);
                                     } else {
                                         try {
                                             /* excluded Channel */
@@ -6965,11 +6996,10 @@ public class CommandListener implements CommandExecutor, TabExecutor {
                                     Bukkit.createWorld(creator);
                                     world = Bukkit.getWorld(Variable.world_prefix + args[1]);
                                     Location loc = world.getSpawnLocation();
-                                    loc = Util.getNotAir(loc);
                                     loc.setX(yamlConfiguration.getDouble("X"));
                                     loc.setY(yamlConfiguration.getDouble("Y"));
                                     loc.setZ(yamlConfiguration.getDouble("Z"));
-                                    p.teleport(loc);
+                                    Util.teleportHomeSafely(p, loc, true);
                                 } else {
                                     String temp = Variable.Lang_YML.getString("TpNotExist");
                                     sender.sendMessage(Variable.Lang_YML.getString("HeadLineTtitle"));
@@ -7142,11 +7172,10 @@ public class CommandListener implements CommandExecutor, TabExecutor {
 
                                 world = Bukkit.getWorld(Variable.world_prefix + MySQL.getJoinHome(p.getName()));
                                 Location loc = world.getSpawnLocation();
-                                loc = Util.getNotAir(loc);
                                 loc.setX(Double.valueOf(MySQL.getX(MySQL.getJoinHome(p.getName()))));
                                 loc.setY(Double.valueOf(MySQL.getY(MySQL.getJoinHome(p.getName()))));
                                 loc.setZ(Double.valueOf(MySQL.getZ(MySQL.getJoinHome(p.getName()))));
-                                p.teleport(loc);
+                                Util.teleportHomeSafely(p, loc, true);
                             } else {
                                 World world = Bukkit.getWorld(Variable.world_prefix + p.getName());
                                 if (world == null) {
@@ -7157,11 +7186,10 @@ public class CommandListener implements CommandExecutor, TabExecutor {
 
                                 world = Bukkit.getWorld(Variable.world_prefix + p.getName());
                                 Location loc = world.getSpawnLocation();
-                                loc = Util.getNotAir(loc);
                                 loc.setX(Double.valueOf(MySQL.getX(p.getName())));
                                 loc.setY(Double.valueOf(MySQL.getY(p.getName())));
                                 loc.setZ(Double.valueOf(MySQL.getZ(p.getName())));
-                                p.teleport(loc);
+                                Util.teleportHomeSafely(p, loc, true);
                             }
                         } else {
                             String what_has_been_join = "";
@@ -7204,14 +7232,12 @@ public class CommandListener implements CommandExecutor, TabExecutor {
 
                                 world = Bukkit.getWorld(Variable.world_prefix + what_has_been_join);
                                 Location loc = world.getSpawnLocation();
-                                loc = Util.getNotAir(loc);
                                 File tp_set = new File(Variable.Tempf, String.valueOf(world.getName().replace(Variable.world_prefix, "")) + ".yml");
                                 YamlConfiguration yamlConfiguration = YamlConfiguration.loadConfiguration(tp_set);
                                 loc.setX(yamlConfiguration.getDouble("X"));
                                 loc.setY(yamlConfiguration.getDouble("Y"));
                                 loc.setZ(yamlConfiguration.getDouble("Z"));
-                                loc = Util.getNotAir(loc);
-                                p.teleport(loc);
+                                Util.teleportHomeSafely(p, loc, true);
                             } else {
                                 World world = Bukkit.getWorld(Variable.world_prefix + p.getName());
                                 if (world == null) {
@@ -7222,14 +7248,12 @@ public class CommandListener implements CommandExecutor, TabExecutor {
 
                                 world = Bukkit.getWorld(Variable.world_prefix + p.getName());
                                 Location loc = world.getSpawnLocation();
-                                loc = Util.getNotAir(loc);
                                 File tp_set = new File(Variable.Tempf, String.valueOf(p.getName()) + ".yml");
                                 YamlConfiguration yamlConfiguration = YamlConfiguration.loadConfiguration(tp_set);
                                 loc.setX(yamlConfiguration.getDouble("X"));
                                 loc.setY(yamlConfiguration.getDouble("Y"));
                                 loc.setZ(yamlConfiguration.getDouble("Z"));
-                                loc = Util.getNotAir(loc);
-                                p.teleport(loc);
+                                Util.teleportHomeSafely(p, loc, true);
                             }
                         }
 

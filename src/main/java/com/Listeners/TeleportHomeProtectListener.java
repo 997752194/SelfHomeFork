@@ -4,40 +4,42 @@ import com.SelfHome.Main;
 import com.SelfHome.Variable;
 import com.Util.Util;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerTeleportEvent;
-import org.bukkit.scheduler.BukkitRunnable;
 
 public class TeleportHomeProtectListener implements Listener {
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onTeleport(final PlayerTeleportEvent event) {
-        World world = event.getTo().getWorld();
-        if (Util.CheckIsHome(world.getName().replace(Variable.world_prefix, ""))) {
-            if (Main.JavaPlugin.getConfig().getBoolean("EnableSpawnProtection")) {
-                (new BukkitRunnable() {
-                    public void run() {
-                        Location loc = event.getTo();
-                        boolean check = false;
-                        double firstY = loc.getY();
+        Location to = event.getTo();
+        if (to == null || to.getWorld() == null) {
+            return;
+        }
 
-                        for (double i = firstY; i > 0.0; i--) {
-                            loc.setY(i);
-                            if (loc.getWorld().getBlockAt(loc).getType() != Material.AIR) {
-                                check = true;
-                                break;
-                            }
-                        }
+        World world = to.getWorld();
+        if (!Util.isHomeWorld(world)) {
+            return;
+        }
 
-                        if (!check && event.getTo().getWorld().getBlockAt(event.getTo()).getType() == Material.AIR) {
-                            event.getPlayer().sendMessage(Variable.Lang_YML.getString("SpawnProtection"));
-                            event.getTo().getWorld().getBlockAt(event.getTo()).setType(Material.GLASS);
-                        }
-                    }
-                }).runTask(Main.JavaPlugin);
+        boolean protect = Main.JavaPlugin.getConfig().getBoolean("EnableSpawnProtection");
+        // 传送真正执行前先检查落点(1.16 高度兼容 + 虚空垫块), 再让玩家进入家园世界
+        Util.HomeSafeLocation safe = Util.ensureSafeHomeLocation(world, to, protect);
+        if (safe == null || safe.location == null) {
+            return;
+        }
+
+        if (!safe.location.equals(to)) {
+            event.setTo(safe.location);
+        }
+
+        if (safe.placedPlatform) {
+            Player p = event.getPlayer();
+            String message = Variable.Lang_YML.getString("SpawnProtection");
+            if (p != null && message != null) {
+                p.sendMessage(message);
             }
         }
     }

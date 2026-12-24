@@ -317,6 +317,27 @@ adventure/guava 等库均已按 `system` 路径方式引入；首次联网补齐
 
 # 📜 变更记录
 
+## 2026-12-24 · 家园出生点安全修复：首次进家虚空/岩石层 + 1.16/26.x 高度兼容 + 危险方块名单
+
+**背景**：1.16 客户端首次进入家园时出现虚空卡死；排查发现三处问题叠加——
+
+1. 家园名单 `Variable.list_home` 每 5 秒才从 playerdata 刷新一次，新建家园后首次传送时保护判定不到新家 → 防虚空/规则应用整段跳过；
+2. 旧 `TeleportHomeProtectListener` 未 clone `event.getTo()`，向下扫描时把目标 Y 一路改到 0，玻璃被垫在世界底部；且只认 `Material.AIR`，1.16 的 `VOID_AIR`/`CAVE_AIR` 被误判成实心方块；
+3. 出生点直接取 `getHighestBlockAt` 结果，未校验高度范围与实心方块，1.16 上还可能触发不存在的方法 `getMinHeight/getMaxHeight`，导致首次进家掉虚空或卡在基岩/岩石层内部。
+
+**改动清单**
+
+| 位置 | 改动 |
+| --- | --- |
+| `com/Util/Util.java` | 新增 `registerHome`/`isHomeWorld`（建家后即时登记 + 单服兜底查 playerdata）；新增 `getWorldMinYCompat`/`getWorldMaxYCompat`（1.16 兜底 0~256，1.17+ 取真实高度）；重写 `ensureSafeHomeLocation`：统一最终验收闸门 + 候选顺序（本柱就近 → 近邻柱半径 1~3 → 世界出生点 → 垫玻璃），合并实心/危险方块判定；`getNotAir` 不再为空实现；新增 `teleportHomeSafely` |
+| `com/Listeners/TeleportHomeProtectListener.java` | 重写为传送执行前修正落点（`event.setTo`），不再篡改原对象、不再垫到 y=0；支持 `VOID_AIR/CAVE_AIR`，仅在真正垫平台时提示 |
+| `com/Listeners/WorldLoadListener.java` | 出生点改由 `ensureSafeHomeLocation` 校验后写回，兼容 1.16 高度范围 |
+| `com/Listeners/PlayerTeleportListener.java` | 家园判定改用 `Util.isHomeWorld` |
+| `com/Listeners/PlayerRespawnListener.java` | 自动重生回家前先做落点安全校验 |
+| `com/SelfHome/CommandListener.java` | 建家/`admin create`/`reset` 后即时登记；创建后的出生点先校验再写入存档；所有进家传送（创建、`/sh h`、管理员传送等）统一走 `teleportHomeSafely`；模板出生点高度判断兼容 1.16；建家后只保留一次安全传送 |
+| `com/SelfHome/Main.java` | 启动与重载配置时刷新危险方块缓存 |
+| `src/main/resources/config.yml` | 新增 `SpawnHazardBlocks`（默认拦截 `LAVA/MAGMA_BLOCK/FIRE/SOUL_FIRE/CACTUS/WATER`；键缺失或填 `default` 用内置默认，显式 `[]` 表示不拦；`/sh reload` 生效） |
+
 ## 2026-10-23 · 家园级 gamerule：`/sh gamerule` + 26.2 改名兼容 + 加载时重放
 
 **背景**：用户实测"家园里 keepInventory 没生效、书掉出来了"。排查发现三件事叠加——

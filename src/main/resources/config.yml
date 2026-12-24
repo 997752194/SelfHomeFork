@@ -113,6 +113,16 @@ Seed: 0
 
 #是否开启家园出生点检测,如果为虚空则为玩家搭一个草方块防止掉进虚空[可选开启,空岛推荐]
 EnableSpawnProtection: true
+#家园出生点危险方块名单: 落点/头顶/脚下地板遇到这些方块会自动另找安全位置
+#留空(不写此键)或填 'default' = 使用内置默认名单(岩浆/岩浆块/火/灵魂火/仙人掌/水)
+#显式写 [] = 不拦任何危险方块; 想允许水出生就删掉 WATER 那一行
+SpawnHazardBlocks:
+  - 'LAVA'
+  - 'MAGMA_BLOCK'
+  - 'FIRE'
+  - 'SOUL_FIRE'
+  - 'CACTUS'
+  - 'WATER'
 
 #是否开启高版本的原版边界,低版本关闭就行,因为低版本无原版边界.
 BorderSwitch: true
